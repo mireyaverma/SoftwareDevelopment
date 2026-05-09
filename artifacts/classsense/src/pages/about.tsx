@@ -14,8 +14,7 @@ export default function About() {
           </div>
           <h1 className="text-4xl md:text-5xl font-bold tracking-tight" data-testid="page-title">About ClassSense</h1>
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            ClassSense was built for the TSA Software Development competition with the goal of creating a truly accessible classroom tool. No student should be left behind due to a lack of accommodations.
-          </p>
+          ClassSense was created to make classrooms more accessible and inclusive for everyone. No student should struggle to participate, understand lessons, or succeed academically because the proper accommodations and support tools are unavailable.          </p>
         </section>
 
         {/* Pillars */}
