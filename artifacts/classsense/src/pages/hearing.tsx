@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { Mic, Download, Bell, X, Languages, Globe } from "lucide-react";
+import { Mic, Download, Languages, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -35,7 +35,6 @@ const TARGET_LANGUAGES = [
 ];
 
 export default function HearingSupport() {
-  const [showAlert, setShowAlert] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [inputLang, setInputLang] = useState("en-US");
   const [targetLang, setTargetLang] = useState("es");
@@ -48,13 +47,6 @@ export default function HearingSupport() {
 
   const handleTranscriptChange = useCallback((text: string) => {
     setTranscript(text);
-    if (text) {
-      const lower = text.toLowerCase();
-      const keywords = ["homework", "test", "quiz", "due", "important", "exam", "deadline"];
-      if (keywords.some(kw => lower.includes(kw))) {
-        setShowAlert(true);
-      }
-    }
   }, []);
 
   const handleTranslate = async () => {
@@ -63,10 +55,9 @@ export default function HearingSupport() {
     setTranslateError(null);
     setTranslatedText("");
     try {
-      const srcCode = inputLangObj.code;
       const encoded = encodeURIComponent(transcript.trim());
       const res = await fetch(
-        `https://api.mymemory.translated.net/get?q=${encoded}&langpair=${srcCode}|${targetLang}`
+        `https://api.mymemory.translated.net/get?q=${encoded}&langpair=${inputLangObj.code}|${targetLang}`
       );
       if (!res.ok) throw new Error("Translation service unavailable.");
       const data = await res.json();
@@ -83,15 +74,15 @@ export default function HearingSupport() {
   };
 
   const handleDownload = () => {
-    const lines: string[] = [];
-    lines.push("=== ClassSense Transcript ===\n");
-    lines.push(`Input Language: ${inputLangObj.label}\n`);
-    lines.push(`Date: ${new Date().toLocaleString()}\n\n`);
-    lines.push("--- Original Transcript ---\n");
-    lines.push(transcript || "(empty)");
+    const lines: string[] = [
+      "=== ClassSense Transcript ===\n",
+      `Input Language: ${inputLangObj.label}\n`,
+      `Date: ${new Date().toLocaleString()}\n\n`,
+      "--- Original Transcript ---\n",
+      transcript || "(empty)",
+    ];
     if (translatedText) {
-      lines.push(`\n\n--- Translation (${targetLangObj.label}) ---\n`);
-      lines.push(translatedText);
+      lines.push(`\n\n--- Translation (${targetLangObj.label}) ---\n`, translatedText);
     }
     const blob = new Blob([lines.join("")], { type: "text/plain" });
     const url = URL.createObjectURL(blob);
@@ -106,24 +97,8 @@ export default function HearingSupport() {
 
   return (
     <div className="w-full py-8 px-4 sm:px-6 md:py-12 animate-in fade-in">
-      {showAlert && (
-        <div
-          className="fixed top-20 left-1/2 -translate-x-1/2 z-40 bg-amber-500 text-amber-950 px-6 py-3 rounded-full shadow-xl flex items-center gap-3 animate-in slide-in-from-top-4"
-          data-testid="alert-keyword"
-        >
-          <Bell className="h-5 w-5" />
-          <span className="font-medium">Important announcement detected in transcript</span>
-          <button
-            onClick={() => setShowAlert(false)}
-            className="ml-4 hover:bg-amber-600/20 p-1 rounded-full transition-colors"
-            data-testid="button-dismiss-alert"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
       <div className="max-w-5xl mx-auto space-y-8">
+
         {/* Page header */}
         <div>
           <div className="flex items-center gap-3 mb-2">
@@ -133,11 +108,17 @@ export default function HearingSupport() {
             <h1 className="text-3xl font-bold" data-testid="page-title">Hearing Support</h1>
           </div>
           <p className="text-muted-foreground text-lg" data-testid="page-subtitle">
-            Real-time speech-to-text captions with language detection and translation
+            Real-time speech-to-text captions with smart notes and translation
           </p>
         </div>
 
-        {/* Language Controls */}
+        {/* Live captions component */}
+        <SpeechTranscription
+          recognitionLang={inputLang}
+          onTranscriptChange={handleTranscriptChange}
+        />
+
+        {/* Language Settings — below captions */}
         <Card className="border-blue-500/20 bg-card/60 backdrop-blur-sm">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -145,7 +126,7 @@ export default function HearingSupport() {
               Language Settings
             </CardTitle>
             <CardDescription>
-              Choose the spoken language for the microphone, then translate the transcript to any language.
+              Set the speaking language for the microphone, then translate the captured transcript.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -158,9 +139,7 @@ export default function HearingSupport() {
                   </SelectTrigger>
                   <SelectContent>
                     {INPUT_LANGUAGES.map(lang => (
-                      <SelectItem key={lang.value} value={lang.value}>
-                        {lang.label}
-                      </SelectItem>
+                      <SelectItem key={lang.value} value={lang.value}>{lang.label}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -174,9 +153,7 @@ export default function HearingSupport() {
                   </SelectTrigger>
                   <SelectContent>
                     {TARGET_LANGUAGES.map(lang => (
-                      <SelectItem key={lang.code} value={lang.code}>
-                        {lang.label}
-                      </SelectItem>
+                      <SelectItem key={lang.code} value={lang.code}>{lang.label}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -193,7 +170,7 @@ export default function HearingSupport() {
               </Button>
             </div>
 
-            <div className="mt-3 flex items-center gap-2">
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <Badge variant="secondary" className="text-xs gap-1">
                 <Mic className="h-3 w-3" />
                 Listening in: {inputLangObj.label}
@@ -206,13 +183,7 @@ export default function HearingSupport() {
           </CardContent>
         </Card>
 
-        {/* Transcription component */}
-        <SpeechTranscription
-          recognitionLang={inputLang}
-          onTranscriptChange={handleTranscriptChange}
-        />
-
-        {/* Translation Panel */}
+        {/* Translation result — display settings below language settings */}
         {(translatedText || translateError || isTranslating) && (
           <Card className="border-blue-500/20 bg-card/60 backdrop-blur-sm animate-in fade-in slide-in-from-bottom-2">
             <CardHeader className="pb-3">
@@ -221,9 +192,7 @@ export default function HearingSupport() {
                 Translation
                 <Badge variant="secondary" className="ml-1 text-xs">{targetLangObj.label}</Badge>
               </CardTitle>
-              <CardDescription>
-                Translated from {inputLangObj.label}
-              </CardDescription>
+              <CardDescription>Translated from {inputLangObj.label}</CardDescription>
             </CardHeader>
             <CardContent>
               {isTranslating && (
@@ -232,17 +201,15 @@ export default function HearingSupport() {
                   <span>Translating transcript...</span>
                 </div>
               )}
-              {translateError && (
-                <p className="text-destructive text-sm">{translateError}</p>
-              )}
+              {translateError && <p className="text-destructive text-sm">{translateError}</p>}
               {translatedText && !isTranslating && (
                 <div className="space-y-4">
                   <div className="bg-muted/40 rounded-xl p-4 border border-border/50">
-                    <p className="text-sm text-muted-foreground mb-1 font-medium">Original</p>
+                    <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Original</p>
                     <p className="text-base leading-relaxed text-muted-foreground">{transcript}</p>
                   </div>
                   <div className="bg-blue-500/5 border border-blue-500/20 rounded-xl p-4">
-                    <p className="text-sm text-blue-400 mb-1 font-medium">{targetLangObj.label}</p>
+                    <p className="text-xs text-blue-400 font-semibold uppercase tracking-wider mb-1">{targetLangObj.label}</p>
                     <p className="text-[20px] leading-relaxed font-medium" data-testid="text-translated">{translatedText}</p>
                   </div>
                 </div>
@@ -251,14 +218,9 @@ export default function HearingSupport() {
           </Card>
         )}
 
-        {/* Download */}
+        {/* Save button */}
         <div className="flex justify-end">
-          <Button
-            onClick={handleDownload}
-            variant="outline"
-            className="gap-2"
-            data-testid="button-download-transcript"
-          >
+          <Button onClick={handleDownload} variant="outline" className="gap-2" data-testid="button-download-transcript">
             <Download className="h-4 w-4" />
             Save Transcript
           </Button>

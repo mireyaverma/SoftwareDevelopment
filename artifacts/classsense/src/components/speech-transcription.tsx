@@ -1,13 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Mic, Square, Trash2, FileText, CheckCircle2, AlertCircle } from "lucide-react";
+import { Mic, Square, Trash2, FileText, AlertCircle, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-
-const KEYWORDS = [
-  "homework", "test", "quiz", "due", "important",
-  "assignment", "exam", "deadline", "project", "review"
-];
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 declare global {
   interface Window {
@@ -16,21 +12,115 @@ declare global {
   }
 }
 
+// ─── Keyword definitions ───────────────────────────────────────────────────
+const KEYWORD_RULES: Array<{
+  keywords: string[];
+  category: string;
+  color: string;
+  badgeClass: string;
+  tooltip: string;
+}> = [
+  {
+    keywords: ["homework", "assignment", "project"],
+    category: "Assignment",
+    color: "text-blue-400",
+    badgeClass: "bg-blue-500/15 text-blue-400 border-blue-500/30",
+    tooltip: "Indicates a homework or assignment",
+  },
+  {
+    keywords: ["test", "quiz", "exam"],
+    category: "Assessment",
+    color: "text-rose-400",
+    badgeClass: "bg-rose-500/15 text-rose-400 border-rose-500/30",
+    tooltip: "Indicates an upcoming test, quiz, or exam",
+  },
+  {
+    keywords: ["due", "deadline"],
+    category: "Deadline",
+    color: "text-orange-400",
+    badgeClass: "bg-orange-500/15 text-orange-400 border-orange-500/30",
+    tooltip: "Indicates a due date or deadline",
+  },
+  {
+    keywords: ["important"],
+    category: "Important",
+    color: "text-amber-400",
+    badgeClass: "bg-amber-500/15 text-amber-400 border-amber-500/30",
+    tooltip: "Flagged as important by the speaker",
+  },
+  {
+    keywords: ["review"],
+    category: "Review",
+    color: "text-purple-400",
+    badgeClass: "bg-purple-500/15 text-purple-400 border-purple-500/30",
+    tooltip: "Topic marked for review or study",
+  },
+];
+
+const ALL_KEYWORDS = KEYWORD_RULES.flatMap(r => r.keywords);
+
+function getRuleForWord(word: string) {
+  return KEYWORD_RULES.find(r => r.keywords.includes(word)) ?? null;
+}
+
+// ─── Smart notes generator ─────────────────────────────────────────────────
+const FILLER_RE = /^(um+|uh+|so|well|like|you know|i mean|basically|actually|alright|okay|now|and|but)\s+/gi;
+
+function stripFiller(s: string): string {
+  return s.replace(FILLER_RE, "").replace(/^\s*[,;]+\s*/, "").trim();
+}
+
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+interface SmartNote {
+  text: string;
+  category: string;
+  badgeClass: string;
+}
+
+function generateSmartNotes(transcript: string): SmartNote[] {
+  if (!transcript.trim()) return [];
+  const sentences = transcript.match(/[^.!?]+[.!?]*/g) ?? [transcript];
+  const seen = new Set<string>();
+  const notes: SmartNote[] = [];
+
+  for (const sentence of sentences) {
+    const lower = sentence.toLowerCase();
+    for (const rule of KEYWORD_RULES) {
+      if (rule.keywords.some(kw => lower.includes(kw))) {
+        const cleaned = capitalize(stripFiller(sentence.trim()));
+        if (cleaned.length < 8) continue;
+        const key = cleaned.toLowerCase().slice(0, 40);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        notes.push({ text: cleaned, category: rule.category, badgeClass: rule.badgeClass });
+        break;
+      }
+    }
+  }
+  return notes;
+}
+
+// ─── Component ─────────────────────────────────────────────────────────────
 interface SpeechTranscriptionProps {
   recognitionLang?: string;
   onTranscriptChange?: (transcript: string) => void;
 }
 
-export function SpeechTranscription({ recognitionLang = "en-US", onTranscriptChange }: SpeechTranscriptionProps) {
+export function SpeechTranscription({
+  recognitionLang = "en-US",
+  onTranscriptChange,
+}: SpeechTranscriptionProps) {
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [interimTranscript, setInterimTranscript] = useState("");
-  const [summary, setSummary] = useState<string[]>([]);
+  const [notes, setNotes] = useState<SmartNote[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const recognitionRef = useRef<any>(null);
   const transcriptEndRef = useRef<HTMLDivElement>(null);
-  const transcriptContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -38,7 +128,6 @@ export function SpeechTranscription({ recognitionLang = "en-US", onTranscriptCha
       setError("Speech recognition is not supported in this browser. Please try Chrome or Edge.");
       return;
     }
-
     const recognition = new SpeechRecognition();
     recognition.continuous = true;
     recognition.interimResults = true;
@@ -48,16 +137,13 @@ export function SpeechTranscription({ recognitionLang = "en-US", onTranscriptCha
       let finalChunk = "";
       let interimChunk = "";
       for (let i = event.resultIndex; i < event.results.length; ++i) {
-        if (event.results[i].isFinal) {
-          finalChunk += event.results[i][0].transcript;
-        } else {
-          interimChunk += event.results[i][0].transcript;
-        }
+        if (event.results[i].isFinal) finalChunk += event.results[i][0].transcript;
+        else interimChunk += event.results[i][0].transcript;
       }
       if (finalChunk) {
         setTranscript(prev => {
-          const updated = prev + " " + finalChunk;
-          onTranscriptChange?.(updated.trim());
+          const updated = (prev + " " + finalChunk).trim();
+          onTranscriptChange?.(updated);
           return updated;
         });
       }
@@ -74,7 +160,6 @@ export function SpeechTranscription({ recognitionLang = "en-US", onTranscriptCha
     };
 
     recognition.onend = () => setIsListening(false);
-
     recognitionRef.current = recognition;
     return () => { recognitionRef.current?.stop(); };
   }, [recognitionLang, onTranscriptChange]);
@@ -94,7 +179,7 @@ export function SpeechTranscription({ recognitionLang = "en-US", onTranscriptCha
       try {
         recognitionRef.current?.start();
         setIsListening(true);
-      } catch (err) {
+      } catch {
         // already started
       }
     }
@@ -103,38 +188,41 @@ export function SpeechTranscription({ recognitionLang = "en-US", onTranscriptCha
   const clearTranscript = useCallback(() => {
     setTranscript("");
     setInterimTranscript("");
-    setSummary([]);
+    setNotes([]);
     onTranscriptChange?.("");
   }, [onTranscriptChange]);
 
-  const generateSummary = useCallback(() => {
-    if (!transcript) return;
-    const sentences = transcript.match(/[^.!?]+[.!?]+/g) || [transcript];
-    const bulletPoints = sentences
-      .map(s => s.trim())
-      .filter(sentence => KEYWORDS.some(kw => sentence.toLowerCase().includes(kw)));
-    if (bulletPoints.length === 0) {
-      setSummary(["No specific keywords detected. Review the full transcript for context."]);
-    } else {
-      setSummary(bulletPoints);
-    }
+  const handleGenerate = useCallback(() => {
+    setNotes(generateSmartNotes(transcript));
   }, [transcript]);
 
-  const renderHighlightedText = (text: string, isInterim = false) => {
+  // Render transcript text with tooltip-highlighted keywords
+  const renderHighlighted = (text: string, isInterim = false) => {
     if (!text) return null;
-    const words = text.split(/(\s+)/);
+    const tokens = text.split(/(\s+)/);
     return (
       <span className={isInterim ? "text-muted-foreground italic" : "text-foreground"}>
-        {words.map((word, i) => {
-          const clean = word.replace(/[.,?!]/g, "").toLowerCase();
-          if (KEYWORDS.includes(clean)) {
+        {tokens.map((token, i) => {
+          const clean = token.replace(/[.,?!;:]/g, "").toLowerCase();
+          const rule = ALL_KEYWORDS.includes(clean) ? getRuleForWord(clean) : null;
+          if (rule) {
             return (
-              <span key={i} className="bg-accent text-accent-foreground font-bold px-1 rounded-sm mx-0.5">
-                {word}
-              </span>
+              <Tooltip key={i}>
+                <TooltipTrigger asChild>
+                  <span
+                    className={`${rule.color} border-b-2 border-current font-semibold cursor-help px-0.5 transition-colors hover:opacity-80`}
+                  >
+                    {token}
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-[200px] text-center">
+                  <p className="text-xs font-medium">{rule.category}</p>
+                  <p className="text-xs text-muted-foreground">{rule.tooltip}</p>
+                </TooltipContent>
+              </Tooltip>
             );
           }
-          return <span key={i}>{word}</span>;
+          return <span key={i}>{token}</span>;
         })}
       </span>
     );
@@ -142,18 +230,25 @@ export function SpeechTranscription({ recognitionLang = "en-US", onTranscriptCha
 
   return (
     <div className="w-full max-w-5xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      {/* Controls bar */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-card border border-card-border p-4 sm:p-6 rounded-2xl shadow-lg">
         <div className="space-y-1">
           <div className="flex items-center gap-3">
             <h2 className="text-2xl font-bold tracking-tight">Live Captions</h2>
             <Badge
               variant={isListening ? "default" : "secondary"}
-              className={`transition-colors duration-300 ${isListening ? "bg-green-500 hover:bg-green-600 text-white shadow-[0_0_15px_rgba(34,197,94,0.5)] animate-pulse-ring" : "bg-muted text-muted-foreground"}`}
+              className={`transition-colors duration-300 ${
+                isListening
+                  ? "bg-green-500 hover:bg-green-600 text-white shadow-[0_0_15px_rgba(34,197,94,0.5)] animate-pulse-ring"
+                  : "bg-muted text-muted-foreground"
+              }`}
             >
               {isListening ? "Listening live..." : "Stopped"}
             </Badge>
           </div>
-          <p className="text-muted-foreground">Real-time classroom transcription with keyword highlighting.</p>
+          <p className="text-muted-foreground text-sm">
+            Keywords are underlined — hover to see why they were flagged.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
@@ -192,16 +287,17 @@ export function SpeechTranscription({ recognitionLang = "en-US", onTranscriptCha
       </div>
 
       {error && (
-        <div className="bg-destructive/10 border border-destructive/20 text-destructive-foreground p-4 rounded-xl flex items-start gap-3">
+        <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-xl flex items-start gap-3">
           <AlertCircle className="h-6 w-6 mt-0.5 text-destructive" />
           <div>
             <h3 className="font-semibold text-destructive">Error</h3>
-            <p className="text-lg">{error}</p>
+            <p className="text-lg text-destructive-foreground">{error}</p>
           </div>
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Transcript panel */}
         <Card className="lg:col-span-2 border-card-border shadow-xl flex flex-col h-[500px] overflow-hidden bg-card/50 backdrop-blur-sm">
           <CardHeader className="border-b border-card-border/50 bg-card/80 py-4">
             <CardTitle className="text-xl flex items-center gap-2">
@@ -210,20 +306,19 @@ export function SpeechTranscription({ recognitionLang = "en-US", onTranscriptCha
             </CardTitle>
           </CardHeader>
           <CardContent className="flex-1 overflow-hidden p-0 relative">
-            <div
-              ref={transcriptContainerRef}
-              className="h-full overflow-y-auto p-6 text-[22px] leading-relaxed space-y-2 font-medium"
-            >
+            <div className="h-full overflow-y-auto p-6 text-[22px] leading-relaxed font-medium">
               {!transcript && !interimTranscript && !isListening ? (
                 <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 space-y-4">
                   <Mic className="h-16 w-16" />
-                  <p className="text-xl text-center max-w-md">Press "Start Listening" to begin capturing the class lecture.</p>
+                  <p className="text-xl text-center max-w-md">
+                    Press "Start Listening" to begin capturing the class lecture.
+                  </p>
                 </div>
               ) : (
                 <div className="pb-8">
-                  {renderHighlightedText(transcript)}
+                  {renderHighlighted(transcript)}
                   {interimTranscript && (
-                    <span className="opacity-70 ml-1">{renderHighlightedText(interimTranscript, true)}</span>
+                    <span className="opacity-60 ml-1">{renderHighlighted(interimTranscript, true)}</span>
                   )}
                   <div ref={transcriptEndRef} className="h-10" />
                 </div>
@@ -234,37 +329,45 @@ export function SpeechTranscription({ recognitionLang = "en-US", onTranscriptCha
           </CardContent>
         </Card>
 
+        {/* Smart Key Notes panel */}
         <Card className="border-card-border shadow-xl flex flex-col h-[500px] bg-card/50 backdrop-blur-sm">
           <CardHeader className="border-b border-card-border/50 bg-card/80 py-4 flex flex-row items-center justify-between">
             <CardTitle className="text-xl flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-accent" />
+              <Tag className="h-5 w-5 text-primary" />
               Key Notes
             </CardTitle>
             <Button
               size="sm"
               variant="outline"
-              onClick={generateSummary}
+              onClick={handleGenerate}
               disabled={!transcript}
-              className="border-accent/30 hover:bg-accent/10 text-accent"
-              data-testid="button-generate-summary"
+              className="border-primary/30 hover:bg-primary/10 text-primary"
+              data-testid="button-generate-notes"
             >
               Generate
             </Button>
           </CardHeader>
-          <CardContent className="flex-1 overflow-y-auto p-6">
-            {summary.length > 0 ? (
-              <ul className="space-y-4">
-                {summary.map((point, index) => (
-                  <li key={index} className="flex gap-3 text-lg leading-snug items-start">
-                    <span className="text-accent mt-1.5">•</span>
-                    <span className="text-card-foreground">{point}</span>
+          <CardContent className="flex-1 overflow-y-auto p-4">
+            {notes.length > 0 ? (
+              <ul className="space-y-3">
+                {notes.map((note, i) => (
+                  <li key={i} className="flex gap-2 items-start">
+                    <Badge
+                      variant="outline"
+                      className={`text-[10px] font-semibold shrink-0 mt-0.5 px-1.5 py-0 ${note.badgeClass}`}
+                    >
+                      {note.category}
+                    </Badge>
+                    <span className="text-sm leading-snug text-card-foreground">{note.text}</span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 text-center space-y-4 p-4">
-                <FileText className="h-12 w-12" />
-                <p className="text-lg">Press "Generate" to extract action items like homework, tests, and deadlines.</p>
+              <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 text-center space-y-3 px-4">
+                <Tag className="h-10 w-10" />
+                <p className="text-sm leading-relaxed">
+                  Press "Generate" to extract assignments, deadlines, and key reminders from the transcript.
+                </p>
               </div>
             )}
           </CardContent>
