@@ -143,7 +143,6 @@ export function SpeechTranscription({
   const [error, setError] = useState<string | null>(null);
 
   const recognitionRef = useRef<any>(null);
-  const transcriptEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -188,15 +187,6 @@ export function SpeechTranscription({
     return () => { recognitionRef.current?.stop(); };
   }, [recognitionLang, onTranscriptChange]);
 
-  // Only auto-scroll if user is already near the bottom (within 120px)
-  useEffect(() => {
-    const container = scrollContainerRef.current;
-    if (!container) return;
-    const distFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
-    if (distFromBottom < 120) {
-      transcriptEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [transcript, interimTranscript]);
 
   const toggleListening = useCallback(() => {
     if (error && !window.SpeechRecognition && !window.webkitSpeechRecognition) return;
@@ -351,7 +341,6 @@ export function SpeechTranscription({
                   {interimTranscript && (
                     <span className="opacity-60 ml-1">{renderHighlighted(interimTranscript, true)}</span>
                   )}
-                  <div ref={transcriptEndRef} />
                 </div>
               )}
             </div>
