@@ -65,13 +65,19 @@ function getRuleForWord(word: string) {
 
 // ─── Smart notes logic ─────────────────────────────────────────────────────
 
-// Split a sentence further at coordinating conjunctions that begin a new clause
-// e.g. "…and there is homework…" → separate clause
+// All keyword strings for the split regex
+const KW_PATTERN = ALL_KEYWORDS.join("|");
+
+// Split at any "and/but [optional: there is/are/was/were/will be] [optional: a/an] [keyword]"
 function splitIntoClauses(sentence: string): string[] {
-  const parts = sentence.split(
-    /\s*,?\s*\b(?:and|but|also|plus|additionally|furthermore)\b\s+(?=there(?:'s|\s+(?:is|are|will|was|were))|it\s+is\s+|you\s+(?:have|need|must)|we\s+(?:have|need)|students?\s+(?:have|need|must))/gi
+  const re = new RegExp(
+    `\\s*,?\\s*\\b(?:and|but|also|plus)\\b\\s+(?:there(?:'s|\\s+(?:is|are|will\\s+be|was|were))\\s+)?(?:a\\s+|an\\s+)?(?=${KW_PATTERN})`,
+    "gi"
   );
-  return parts.map(p => p.trim()).filter(p => p.length > 4);
+  return sentence
+    .split(re)
+    .map(p => p.trim())
+    .filter(p => p.length > 4);
 }
 
 // Remove common sentence openers that add no information to a note
@@ -86,6 +92,9 @@ function cleanNoteText(text: string): string {
   return result.charAt(0).toUpperCase() + result.slice(1);
 }
 
+// Skip fragments that trail off mid-phrase (e.g. "Homework on the")
+const DANGLING_END = /\b(the|a|an|on|of|in|at|to|for|with|by|from|and|but|or)\s*$/i;
+
 interface SmartNote {
   text: string;
   category: string;
@@ -95,16 +104,13 @@ interface SmartNote {
 function generateSmartNotes(transcript: string): SmartNote[] {
   if (!transcript.trim()) return [];
 
-  // Step 1 — break into sentences
+  // Break into sentences, then split each sentence at clause boundaries
   const sentences = transcript.match(/[^.!?]+[.!?]*/g) ?? [transcript];
-
-  // Step 2 — split each sentence further at clause boundaries
   const clauses: string[] = [];
   for (const sentence of sentences) {
     clauses.push(...splitIntoClauses(sentence));
   }
 
-  // Step 3 — match each clause against keyword rules
   const seen = new Set<string>();
   const notes: SmartNote[] = [];
 
@@ -113,12 +119,13 @@ function generateSmartNotes(transcript: string): SmartNote[] {
     for (const rule of KEYWORD_RULES) {
       if (rule.keywords.some(kw => lower.includes(kw))) {
         const cleaned = cleanNoteText(clause);
-        if (cleaned.length < 6) continue;
+        if (cleaned.length < 8) continue;
+        if (DANGLING_END.test(cleaned)) continue; // skip incomplete fragments
         const dedupeKey = cleaned.toLowerCase().slice(0, 50);
         if (seen.has(dedupeKey)) continue;
         seen.add(dedupeKey);
         notes.push({ text: cleaned, category: rule.category, badgeClass: rule.badgeClass });
-        break; // one category per clause
+        break;
       }
     }
   }

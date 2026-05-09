@@ -1,9 +1,18 @@
 import { useState, useCallback } from "react";
-import { Mic, Download, Languages, Globe } from "lucide-react";
+import { Mic, Download, Languages, Globe, Check, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { cn } from "@/lib/utils";
 import { SpeechTranscription } from "@/components/speech-transcription";
 
 const INPUT_LANGUAGES = [
@@ -71,6 +80,69 @@ const TARGET_LANGUAGES = [
   { label: "Finnish", code: "fi" },
   { label: "Hebrew", code: "he" },
 ];
+
+// Reusable searchable language combobox
+function LanguageCombobox({
+  value,
+  onChange,
+  options,
+  placeholder = "Search language...",
+  "data-testid": testId,
+}: {
+  value: string;
+  onChange: (val: string) => void;
+  options: { label: string; value?: string; code?: string }[];
+  placeholder?: string;
+  "data-testid"?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const selectedLabel = options.find(o => (o.value ?? o.code) === value)?.label ?? "Select…";
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          className="w-full justify-between font-normal"
+          data-testid={testId}
+        >
+          <span className="truncate">{selectedLabel}</span>
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[240px] p-0" align="start">
+        <Command>
+          <CommandInput placeholder={placeholder} />
+          <CommandList>
+            <CommandEmpty>No language found.</CommandEmpty>
+            <CommandGroup>
+              {options.map(opt => {
+                const val = opt.value ?? opt.code ?? "";
+                return (
+                  <CommandItem
+                    key={val}
+                    value={opt.label}
+                    onSelect={() => {
+                      onChange(val);
+                      setOpen(false);
+                    }}
+                  >
+                    <Check
+                      className={cn("mr-2 h-4 w-4", value === val ? "opacity-100" : "opacity-0")}
+                    />
+                    {opt.label}
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 export default function HearingSupport() {
   const [transcript, setTranscript] = useState("");
@@ -169,32 +241,26 @@ export default function HearingSupport() {
           </CardHeader>
           <CardContent>
             <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-end">
-              <div className="flex flex-col gap-1.5 flex-1 min-w-[180px]">
+              <div className="flex flex-col gap-1.5 flex-1 min-w-[200px]">
                 <label className="text-sm font-medium text-muted-foreground">Speaking language</label>
-                <Select value={inputLang} onValueChange={setInputLang} data-testid="select-input-language">
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {INPUT_LANGUAGES.map(lang => (
-                      <SelectItem key={lang.value} value={lang.value}>{lang.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <LanguageCombobox
+                  value={inputLang}
+                  onChange={setInputLang}
+                  options={INPUT_LANGUAGES}
+                  placeholder="Search speaking language..."
+                  data-testid="select-input-language"
+                />
               </div>
 
-              <div className="flex flex-col gap-1.5 flex-1 min-w-[180px]">
+              <div className="flex flex-col gap-1.5 flex-1 min-w-[200px]">
                 <label className="text-sm font-medium text-muted-foreground">Translate to</label>
-                <Select value={targetLang} onValueChange={setTargetLang} data-testid="select-target-language">
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {TARGET_LANGUAGES.map(lang => (
-                      <SelectItem key={lang.code} value={lang.code}>{lang.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <LanguageCombobox
+                  value={targetLang}
+                  onChange={setTargetLang}
+                  options={TARGET_LANGUAGES}
+                  placeholder="Search target language..."
+                  data-testid="select-target-language"
+                />
               </div>
 
               <Button
@@ -221,7 +287,7 @@ export default function HearingSupport() {
           </CardContent>
         </Card>
 
-        {/* Translation result — display settings below language settings */}
+        {/* Translation result */}
         {(translatedText || translateError || isTranslating) && (
           <Card className="border-blue-500/20 bg-card/60 backdrop-blur-sm animate-in fade-in slide-in-from-bottom-2">
             <CardHeader className="pb-3">
