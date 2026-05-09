@@ -65,35 +65,31 @@ function getRuleForWord(word: string) {
 
 // ─── Smart notes logic ─────────────────────────────────────────────────────
 
-// All keyword strings for the split regex
-const KW_PATTERN = ALL_KEYWORDS.join("|");
+// Words that signal a clause boundary when scanning backward — stop here
+const STOP_BACK = new Set(["and", "but", "also", "plus", "however", "additionally"]);
+// Words to skip over (don't include in note start) when scanning backward
+const SKIP_BACK = new Set([
+  "the", "a", "an", "there", "are", "is", "was", "were", "will", "be",
+  "hello", "hi", "hey", "so", "now", "okay", "alright", "today", "right",
+  "we", "you", "i", "they", "it", "this", "your", "my", "our", "his", "her", "their",
+]);
 
-// Split at any "and/but [optional: there is/are/was/were/will be] [optional: a/an] [keyword]"
-function splitIntoClauses(sentence: string): string[] {
-  const re = new RegExp(
-    `\\s*,?\\s*\\b(?:and|but|also|plus)\\b\\s+(?:there(?:'s|\\s+(?:is|are|will\\s+be|was|were))\\s+)?(?:a\\s+|an\\s+)?(?=${KW_PATTERN})`,
-    "gi"
-  );
-  return sentence
-    .split(re)
-    .map(p => p.trim())
-    .filter(p => p.length > 4);
-}
-
-// Remove common sentence openers that add no information to a note
+// Strip uninformative openers from a note phrase
 function cleanNoteText(text: string): string {
   const result = text
-    .replace(/^(so|well|um+|uh+|and|but|also|now|okay|alright|right)\s+/gi, "")
-    .replace(/^there(?:'s|'re|\s+is|\s+are|\s+will be|\s+was|\s+were)\s+(?:going to be\s+)?(?:a\s+|an\s+)?/gi, "")
+    .replace(/^(so|well|um+|uh+|and|but|also|now|okay|alright|right|hello|hi)\s+/gi, "")
+    .replace(/^today\s+(?:we\s+|i\s+)?(?:will|am|are|'m|'re)\s+(?:be\s+)?(?:talking|discussing|covering|going over|learning)\s+(?:about\s+)?/gi, "")
+    .replace(/^there(?:'s|'re|\s+is|\s+are|\s+will be|\s+was|\s+were)\s+(?:going to be\s+)?(?:a\s+|an\s+|many\s+(?:other\s+)?|some\s+)?/gi, "")
     .replace(/^(you(?:'re|\s+are|\s+will)?|we(?:'re|\s+are|\s+will)?|everyone|students?)\s+(?:have|had|will have|are going to have|need to|must|should)\s+(?:a\s+|an\s+|to\s+)?/gi, "")
     .replace(/^(make sure|don't forget|remember|note that|please note|please)\s+(?:to\s+|that\s+)?/gi, "")
+    .replace(/^(the|a|an)\s+/gi, "")
     .replace(/^[,;:\-]\s*/, "")
     .trim();
   return result.charAt(0).toUpperCase() + result.slice(1);
 }
 
-// Skip fragments that trail off mid-phrase (e.g. "Homework on the")
-const DANGLING_END = /\b(the|a|an|on|of|in|at|to|for|with|by|from|and|but|or)\s*$/i;
+// Trim trailing words that leave a phrase hanging
+const TRAILING_FILLER = /\s+\b(that|which|who|where|we|they|you|it|this|these|those|will|be|have|had|and|but|or|of|the|a|an|on|in|at|to|for|with|by|from)\s*$/i;
 
 interface SmartNote {
   text: string;
@@ -104,30 +100,71 @@ interface SmartNote {
 function generateSmartNotes(transcript: string): SmartNote[] {
   if (!transcript.trim()) return [];
 
-  // Break into sentences, then split each sentence at clause boundaries
-  const sentences = transcript.match(/[^.!?]+[.!?]*/g) ?? [transcript];
-  const clauses: string[] = [];
-  for (const sentence of sentences) {
-    clauses.push(...splitIntoClauses(sentence));
+  // Tokenize into words
+  const words = transcript.trim().split(/\s+/);
+
+  // Find every keyword hit (word index + rule)
+  const hits: Array<{ idx: number; rule: typeof KEYWORD_RULES[0] }> = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i].replace(/[.,?!;:'"]/g, "").toLowerCase();
+    const rule = getRuleForWord(w);
+    if (rule) hits.push({ idx: i, rule });
   }
+  if (hits.length === 0) return [];
+
+  // Cluster adjacent hits that are within 4 words — they belong to the same phrase
+  const clusters: (typeof hits)[] = [];
+  let cur = [hits[0]];
+  for (let i = 1; i < hits.length; i++) {
+    if (hits[i].idx - hits[i - 1].idx <= 4) {
+      cur.push(hits[i]);
+    } else {
+      clusters.push(cur);
+      cur = [hits[i]];
+    }
+  }
+  clusters.push(cur);
 
   const seen = new Set<string>();
   const notes: SmartNote[] = [];
 
-  for (const clause of clauses) {
-    const lower = clause.toLowerCase();
-    for (const rule of KEYWORD_RULES) {
-      if (rule.keywords.some(kw => lower.includes(kw))) {
-        const cleaned = cleanNoteText(clause);
-        if (cleaned.length < 8) continue;
-        if (DANGLING_END.test(cleaned)) continue; // skip incomplete fragments
-        const dedupeKey = cleaned.toLowerCase().slice(0, 50);
-        if (seen.has(dedupeKey)) continue;
-        seen.add(dedupeKey);
-        notes.push({ text: cleaned, category: rule.category, badgeClass: rule.badgeClass });
-        break;
-      }
+  for (let c = 0; c < clusters.length; c++) {
+    const cluster = clusters[c];
+    const firstHit = cluster[0];
+    const lastHit = cluster[cluster.length - 1];
+
+    // ── Scan backward up to 2 words for useful context ──────────────────
+    let start = firstHit.idx;
+    for (let i = firstHit.idx - 1; i >= Math.max(0, firstHit.idx - 2); i--) {
+      const w = words[i].replace(/[.,?!;:'"]/g, "").toLowerCase();
+      if (STOP_BACK.has(w)) break;          // conjunction = new clause boundary
+      if (!SKIP_BACK.has(w)) start = i;     // useful word — include it
     }
+
+    // ── Scan forward up to 8 words for context ────────────────────────────
+    const nextClusterStart = c < clusters.length - 1 ? clusters[c + 1][0].idx : words.length;
+    const maxForward = Math.min(nextClusterStart - 1, lastHit.idx + 8);
+    let end = lastHit.idx;
+    for (let i = lastHit.idx + 1; i <= maxForward; i++) {
+      const w = words[i].replace(/[.,?!;:'"]/g, "").toLowerCase();
+      // Stop when a conjunction introduces the next clause ("and there…" or "and [keyword]")
+      if (["and", "but", "also", "however"].includes(w)) {
+        const next1 = (words[i + 1] ?? "").replace(/[.,?!;:'"]/g, "").toLowerCase();
+        if (next1 === "there" || ALL_KEYWORDS.includes(next1)) break;
+      }
+      end = i;
+    }
+
+    // ── Build, trim, clean ────────────────────────────────────────────────
+    let phrase = words.slice(start, end + 1).join(" ");
+    phrase = phrase.replace(TRAILING_FILLER, "").trim();
+    const cleaned = cleanNoteText(phrase);
+
+    if (cleaned.length < 8) continue;
+    const dedupeKey = cleaned.toLowerCase().slice(0, 50);
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    notes.push({ text: cleaned, category: firstHit.rule.category, badgeClass: firstHit.rule.badgeClass });
   }
 
   return notes;
