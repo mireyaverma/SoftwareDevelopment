@@ -12,7 +12,7 @@ declare global {
   }
 }
 
-// ─── Keyword definitions ───────────────────────────────────────────────────
+// ─── Keyword rules ─────────────────────────────────────────────────────────
 const KEYWORD_RULES: Array<{
   keywords: string[];
   category: string;
@@ -28,7 +28,7 @@ const KEYWORD_RULES: Array<{
     tooltip: "Indicates a homework or assignment",
   },
   {
-    keywords: ["test", "quiz", "exam"],
+    keywords: ["test", "quiz", "exam", "assessment"],
     category: "Assessment",
     color: "text-rose-400",
     badgeClass: "bg-rose-500/15 text-rose-400 border-rose-500/30",
@@ -63,15 +63,27 @@ function getRuleForWord(word: string) {
   return KEYWORD_RULES.find(r => r.keywords.includes(word)) ?? null;
 }
 
-// ─── Smart notes generator ─────────────────────────────────────────────────
-const FILLER_RE = /^(um+|uh+|so|well|like|you know|i mean|basically|actually|alright|okay|now|and|but)\s+/gi;
+// ─── Smart notes logic ─────────────────────────────────────────────────────
 
-function stripFiller(s: string): string {
-  return s.replace(FILLER_RE, "").replace(/^\s*[,;]+\s*/, "").trim();
+// Split a sentence further at coordinating conjunctions that begin a new clause
+// e.g. "…and there is homework…" → separate clause
+function splitIntoClauses(sentence: string): string[] {
+  const parts = sentence.split(
+    /\s*,?\s*\b(?:and|but|also|plus|additionally|furthermore)\b\s+(?=there(?:'s|\s+(?:is|are|will|was|were))|it\s+is\s+|you\s+(?:have|need|must)|we\s+(?:have|need)|students?\s+(?:have|need|must))/gi
+  );
+  return parts.map(p => p.trim()).filter(p => p.length > 4);
 }
 
-function capitalize(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1);
+// Remove common sentence openers that add no information to a note
+function cleanNoteText(text: string): string {
+  const result = text
+    .replace(/^(so|well|um+|uh+|and|but|also|now|okay|alright|right)\s+/gi, "")
+    .replace(/^there(?:'s|'re|\s+is|\s+are|\s+will be|\s+was|\s+were)\s+(?:going to be\s+)?(?:a\s+|an\s+)?/gi, "")
+    .replace(/^(you(?:'re|\s+are|\s+will)?|we(?:'re|\s+are|\s+will)?|everyone|students?)\s+(?:have|had|will have|are going to have|need to|must|should)\s+(?:a\s+|an\s+|to\s+)?/gi, "")
+    .replace(/^(make sure|don't forget|remember|note that|please note|please)\s+(?:to\s+|that\s+)?/gi, "")
+    .replace(/^[,;:\-]\s*/, "")
+    .trim();
+  return result.charAt(0).toUpperCase() + result.slice(1);
 }
 
 interface SmartNote {
@@ -82,24 +94,35 @@ interface SmartNote {
 
 function generateSmartNotes(transcript: string): SmartNote[] {
   if (!transcript.trim()) return [];
+
+  // Step 1 — break into sentences
   const sentences = transcript.match(/[^.!?]+[.!?]*/g) ?? [transcript];
+
+  // Step 2 — split each sentence further at clause boundaries
+  const clauses: string[] = [];
+  for (const sentence of sentences) {
+    clauses.push(...splitIntoClauses(sentence));
+  }
+
+  // Step 3 — match each clause against keyword rules
   const seen = new Set<string>();
   const notes: SmartNote[] = [];
 
-  for (const sentence of sentences) {
-    const lower = sentence.toLowerCase();
+  for (const clause of clauses) {
+    const lower = clause.toLowerCase();
     for (const rule of KEYWORD_RULES) {
       if (rule.keywords.some(kw => lower.includes(kw))) {
-        const cleaned = capitalize(stripFiller(sentence.trim()));
-        if (cleaned.length < 8) continue;
-        const key = cleaned.toLowerCase().slice(0, 40);
-        if (seen.has(key)) continue;
-        seen.add(key);
+        const cleaned = cleanNoteText(clause);
+        if (cleaned.length < 6) continue;
+        const dedupeKey = cleaned.toLowerCase().slice(0, 50);
+        if (seen.has(dedupeKey)) continue;
+        seen.add(dedupeKey);
         notes.push({ text: cleaned, category: rule.category, badgeClass: rule.badgeClass });
-        break;
+        break; // one category per clause
       }
     }
   }
+
   return notes;
 }
 
@@ -121,6 +144,7 @@ export function SpeechTranscription({
 
   const recognitionRef = useRef<any>(null);
   const transcriptEndRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -164,8 +188,14 @@ export function SpeechTranscription({
     return () => { recognitionRef.current?.stop(); };
   }, [recognitionLang, onTranscriptChange]);
 
+  // Only auto-scroll if user is already near the bottom (within 120px)
   useEffect(() => {
-    transcriptEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const distFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
+    if (distFromBottom < 120) {
+      transcriptEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
   }, [transcript, interimTranscript]);
 
   const toggleListening = useCallback(() => {
@@ -196,7 +226,7 @@ export function SpeechTranscription({
     setNotes(generateSmartNotes(transcript));
   }, [transcript]);
 
-  // Render transcript text with tooltip-highlighted keywords
+  // Render transcript with tooltip-highlighted keywords
   const renderHighlighted = (text: string, isInterim = false) => {
     if (!text) return null;
     const tokens = text.split(/(\s+)/);
@@ -209,9 +239,7 @@ export function SpeechTranscription({
             return (
               <Tooltip key={i}>
                 <TooltipTrigger asChild>
-                  <span
-                    className={`${rule.color} border-b-2 border-current font-semibold cursor-help px-0.5 transition-colors hover:opacity-80`}
-                  >
+                  <span className={`${rule.color} border-b-2 border-current font-semibold cursor-help px-0.5`}>
                     {token}
                   </span>
                 </TooltipTrigger>
@@ -230,7 +258,7 @@ export function SpeechTranscription({
 
   return (
     <div className="w-full max-w-5xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      {/* Controls bar */}
+      {/* Controls */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-card border border-card-border p-4 sm:p-6 rounded-2xl shadow-lg">
         <div className="space-y-1">
           <div className="flex items-center gap-3">
@@ -306,7 +334,10 @@ export function SpeechTranscription({
             </CardTitle>
           </CardHeader>
           <CardContent className="flex-1 overflow-hidden p-0 relative">
-            <div className="h-full overflow-y-auto p-6 text-[22px] leading-relaxed font-medium">
+            <div
+              ref={scrollContainerRef}
+              className="h-full overflow-y-auto p-6 text-[22px] leading-relaxed font-medium"
+            >
               {!transcript && !interimTranscript && !isListening ? (
                 <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 space-y-4">
                   <Mic className="h-16 w-16" />
@@ -320,7 +351,7 @@ export function SpeechTranscription({
                   {interimTranscript && (
                     <span className="opacity-60 ml-1">{renderHighlighted(interimTranscript, true)}</span>
                   )}
-                  <div ref={transcriptEndRef} className="h-10" />
+                  <div ref={transcriptEndRef} />
                 </div>
               )}
             </div>
