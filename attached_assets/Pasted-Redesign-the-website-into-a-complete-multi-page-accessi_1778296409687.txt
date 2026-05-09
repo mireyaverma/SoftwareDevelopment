@@ -1,0 +1,75 @@
+Redesign the website into a complete multi-page accessibility platform called “ClassSense.”
+
+IMPORTANT:
+Do not make this a single speech-to-text page. The app should feel like a professional accessibility ecosystem with multiple sections and tools.
+
+Add a modern navigation bar visible on every page with links to:
+- Home
+- Hearing Support
+- Vision Support
+- Cognitive Support
+- Accessibility Settings
+- About
+
+HOMEPAGE:
+Create a polished landing page introducing the mission of ClassSense:
+Helping students with hearing, vision, and learning disabilities succeed in educational environments.
+
+The homepage should include:
+- a hero section
+- feature cards
+- accessibility icons
+- modern buttons
+- quick navigation to each support category
+
+HEARING SUPPORT PAGE:
+Include:
+- live speech-to-text captions
+- keyword highlighting
+- transcript saving
+- visual alerts for important announcements
+- large readable caption display
+
+VISION SUPPORT PAGE:
+Include:
+- image upload or camera section
+- AI scene description
+- text-to-speech reader
+- OCR text reading from images
+- high contrast mode
+- large font mode
+
+COGNITIVE SUPPORT PAGE:
+Include:
+- simplified summaries
+- distraction-free focus mode
+- key points section
+- study timer
+- clean minimal layout for focus support
+
+ACCESSIBILITY SETTINGS PAGE:
+Include:
+- dark/light mode toggle
+- high contrast mode
+- dyslexia-friendly font toggle
+- font size adjustment
+- customizable accessibility preferences
+
+DESIGN REQUIREMENTS:
+- modern dark mode aesthetic by default
+- optional light mode
+- rounded cards and panels
+- smooth transitions and hover effects
+- futuristic but clean design
+- sidebar or top navigation bar
+- responsive layout for desktop and mobile
+- accessibility-first UI
+
+VISUAL STYLE:
+Use:
+- deep navy or charcoal backgrounds
+- soft blue accent colors
+- glowing buttons/cards
+- clean modern typography
+
+The app should feel polished, modern, and competition-ready for a TSA Software Development event.

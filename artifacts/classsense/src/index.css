@@ -177,7 +177,56 @@
   }
   body {
     @apply font-sans antialiased bg-background text-foreground;
+    font-size: var(--user-font-size, 16px);
   }
+}
+
+html:not(.dark) {
+  --background: 220 20% 97%;
+  --foreground: 222 47% 11%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --card-border: 220 14% 88%;
+  --border: 220 14% 88%;
+  --muted: 220 14% 93%;
+  --muted-foreground: 215 16% 45%;
+  --input: 220 14% 93%;
+  --primary: 221 83% 53%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 220 14% 93%;
+  --secondary-foreground: 222 47% 11%;
+  --accent: 45 93% 48%;
+  --accent-foreground: 0 0% 10%;
+  --sidebar: 0 0% 100%;
+  --sidebar-foreground: 222 47% 11%;
+  --sidebar-border: 220 14% 88%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+  --popover-border: 220 14% 88%;
+  --button-outline: rgba(0,0,0,0.10);
+  --badge-outline: rgba(0,0,0,0.05);
+  --elevate-1: rgba(0,0,0,0.03);
+  --elevate-2: rgba(0,0,0,0.06);
+}
+
+.glow-card {
+  box-shadow: 0 0 0 1px hsl(var(--card-border)), 0 4px 24px rgba(59,130,246,0.08);
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+.glow-card:hover {
+  box-shadow: 0 0 0 1px hsl(var(--primary)/0.4), 0 8px 40px rgba(59,130,246,0.18);
+  transform: translateY(-2px);
+}
+
+.dyslexia-font body { 
+  font-family: 'Comic Sans MS', 'Arial', sans-serif; 
+  letter-spacing: 0.05em; 
+  line-height: 1.8; 
+}
+
+.reduce-motion * { 
+  animation: none !important; 
+  transition: none !important; 
 }
 
 @layer utilities {
