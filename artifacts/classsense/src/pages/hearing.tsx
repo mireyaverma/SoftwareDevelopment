@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
 import {
   Mic, Download, Languages, Globe, Check, ChevronsUpDown,
-  Focus, X, ClipboardList, Copy, CheckCheck,
+  Focus, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -12,7 +12,7 @@ import {
   CommandItem, CommandList,
 } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
-import { SpeechTranscription, SmartNote } from "@/components/speech-transcription";
+import { SpeechTranscription } from "@/components/speech-transcription";
 
 const INPUT_LANGUAGES = [
   { label: "English (US)", value: "en-US", code: "en" },
@@ -123,58 +123,19 @@ function LanguageCombobox({
   );
 }
 
-// ── Class Recap ──────────────────────────────────────────────────────────────
-interface RecapSection {
-  emoji: string;
-  title: string;
-  items: string[];
-  badgeClass: string;
-}
-
-function buildRecap(notes: SmartNote[], transcript: string): RecapSection[] {
-  const byCategory = (cat: string) => notes.filter(n => n.category === cat).map(n => n.text);
-  return [
-    { emoji: "📋", title: "Assignments", items: byCategory("Assignment"), badgeClass: "text-blue-400" },
-    { emoji: "📝", title: "Tests & Assessments", items: byCategory("Assessment"), badgeClass: "text-rose-400" },
-    { emoji: "⏰", title: "Deadlines", items: byCategory("Deadline"), badgeClass: "text-orange-400" },
-    { emoji: "📖", title: "Review Topics", items: byCategory("Review"), badgeClass: "text-purple-400" },
-    { emoji: "⭐", title: "Important Notes", items: byCategory("Important"), badgeClass: "text-amber-400" },
-  ];
-}
-
-function recapToText(sections: RecapSection[], transcript: string): string {
-  const lines = ["📚 CLASS RECAP", "─".repeat(32), ""];
-  for (const s of sections) {
-    lines.push(`${s.emoji} ${s.title.toUpperCase()}`);
-    if (s.items.length === 0) {
-      lines.push("  • None mentioned");
-    } else {
-      s.items.forEach(item => lines.push(`  • ${item}`));
-    }
-    lines.push("");
-  }
-  lines.push("─".repeat(32));
-  lines.push(`Generated: ${new Date().toLocaleString()}`);
-  return lines.join("\n");
-}
-
 export default function HearingSupport() {
   const [transcript, setTranscript] = useState("");
-  const [notes, setNotes] = useState<SmartNote[]>([]);
   const [inputLang, setInputLang] = useState("en-US");
   const [targetLang, setTargetLang] = useState("es");
   const [translatedText, setTranslatedText] = useState("");
   const [isTranslating, setIsTranslating] = useState(false);
   const [translateError, setTranslateError] = useState<string | null>(null);
   const [focusMode, setFocusMode] = useState(false);
-  const [showRecap, setShowRecap] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const inputLangObj = INPUT_LANGUAGES.find(l => l.value === inputLang) ?? INPUT_LANGUAGES[0];
   const targetLangObj = TARGET_LANGUAGES.find(l => l.code === targetLang) ?? TARGET_LANGUAGES[0];
 
   const handleTranscriptChange = useCallback((text: string) => setTranscript(text), []);
-  const handleNotesChange = useCallback((n: SmartNote[]) => setNotes(n), []);
 
   const handleTranslate = async () => {
     if (!transcript.trim()) return;
@@ -222,31 +183,6 @@ export default function HearingSupport() {
     URL.revokeObjectURL(url);
   };
 
-  const handleCopyRecap = () => {
-    const sections = buildRecap(notes, transcript);
-    navigator.clipboard.writeText(recapToText(sections, transcript)).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  };
-
-  const handleDownloadRecap = () => {
-    const sections = buildRecap(notes, transcript);
-    const text = recapToText(sections, transcript);
-    const blob = new Blob([text], { type: "text/plain" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "classsense-recap.txt";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
-
-  const recapSections = buildRecap(notes, transcript);
-  const totalRecapItems = recapSections.reduce((s, r) => s + r.items.length, 0);
-
   return (
     <div className="w-full py-8 px-4 sm:px-6 md:py-12 animate-in fade-in">
       <div className="max-w-5xl mx-auto space-y-8">
@@ -288,11 +224,10 @@ export default function HearingSupport() {
         <SpeechTranscription
           recognitionLang={inputLang}
           onTranscriptChange={handleTranscriptChange}
-          onNotesChange={handleNotesChange}
           focusMode={focusMode}
         />
 
-        {/* Hidden in focus mode: language settings, translation, recap, download */}
+        {/* Hidden in focus mode: language settings, translation, download */}
         {!focusMode && (
           <>
             {/* Language Settings */}
@@ -383,75 +318,6 @@ export default function HearingSupport() {
                 </CardContent>
               </Card>
             )}
-
-            {/* Class Recap */}
-            <Card className="border-primary/20 bg-card/60 backdrop-blur-sm">
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <ClipboardList className="h-5 w-5 text-primary" />
-                      AI Class Recap
-                    </CardTitle>
-                    <CardDescription>
-                      Structured end-of-session summary — assignments, tests, deadlines, and review topics.
-                    </CardDescription>
-                  </div>
-                  <Button
-                    variant={showRecap ? "default" : "outline"}
-                    className="shrink-0 gap-2"
-                    disabled={notes.length === 0}
-                    onClick={() => setShowRecap(v => !v)}
-                  >
-                    <ClipboardList className="h-4 w-4" />
-                    {showRecap ? "Hide Recap" : "Generate Recap"}
-                  </Button>
-                </div>
-              </CardHeader>
-
-              {showRecap && (
-                <CardContent className="pt-0">
-                  <div className="bg-muted/30 rounded-xl p-5 space-y-5 border border-border/40">
-                    {recapSections.map((section, si) => (
-                      <div key={si}>
-                        <h3 className={`text-sm font-bold uppercase tracking-wider mb-2 flex items-center gap-2 ${section.badgeClass}`}>
-                          <span>{section.emoji}</span> {section.title}
-                          <Badge variant="secondary" className="text-xs tabular-nums font-normal ml-auto normal-case tracking-normal">
-                            {section.items.length}
-                          </Badge>
-                        </h3>
-                        {section.items.length > 0 ? (
-                          <ul className="space-y-1.5 ml-1">
-                            {section.items.map((item, ii) => (
-                              <li key={ii} className="flex items-start gap-2 text-sm text-card-foreground">
-                                <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-muted-foreground shrink-0" />
-                                {item}
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <p className="text-sm text-muted-foreground ml-1 italic">None captured</p>
-                        )}
-                      </div>
-                    ))}
-
-                    <div className="flex flex-wrap gap-2 pt-2 border-t border-border/40">
-                      <Button size="sm" variant="outline" className="gap-2" onClick={handleCopyRecap}>
-                        {copied ? <CheckCheck className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
-                        {copied ? "Copied!" : "Copy"}
-                      </Button>
-                      <Button size="sm" variant="outline" className="gap-2" onClick={handleDownloadRecap}>
-                        <Download className="h-4 w-4" />
-                        Download
-                      </Button>
-                      <p className="text-xs text-muted-foreground self-center ml-auto">
-                        {totalRecapItems} item{totalRecapItems !== 1 ? "s" : ""} captured
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              )}
-            </Card>
 
             {/* Save transcript button */}
             <div className="flex justify-end">
