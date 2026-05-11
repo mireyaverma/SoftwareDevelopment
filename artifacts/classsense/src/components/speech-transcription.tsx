@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   Mic, Square, Trash2, FileText, AlertCircle, Tag,
-  RefreshCw, Contrast, CheckSquare, List, BookOpen,
+  RefreshCw, CheckSquare, List, BookOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -361,7 +361,6 @@ export function SpeechTranscription({
   const [notes, setNotes] = useState<SmartNote[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [captionSize, setCaptionSize] = useState<CaptionSize>("md");
-  const [captionContrast, setCaptionContrast] = useState(false);
   const [viewMode, setViewMode] = useState<"notes" | "tasks">("notes");
   const [checkedTasks, setCheckedTasks] = useState<Set<number>>(new Set());
 
@@ -487,7 +486,6 @@ export function SpeechTranscription({
   };
 
   const captionSizeCls = CAPTION_SIZES.find(s => s.key === captionSize)?.cls ?? "text-[24px]";
-  const captionContrastCls = captionContrast ? "bg-black text-white rounded-xl p-2" : "";
   const panelHeight = focusMode ? "h-[600px]" : "h-[500px]";
 
   // Task-list notes: only show actionable categories
@@ -593,30 +591,13 @@ export function SpeechTranscription({
                   ))}
                 </div>
 
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      onClick={() => setCaptionContrast(v => !v)}
-                      className={`p-1.5 rounded-lg border border-border transition-colors ${
-                        captionContrast
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-transparent text-muted-foreground hover:bg-muted"
-                      }`}
-                    >
-                      <Contrast className="h-4 w-4" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">
-                    <p className="text-xs">High-contrast captions</p>
-                  </TooltipContent>
-                </Tooltip>
               </div>
             </div>
           </CardHeader>
           <CardContent className="flex-1 overflow-hidden p-0 relative">
             <div
               ref={scrollContainerRef}
-              className={`h-full overflow-y-auto p-6 leading-relaxed font-medium transition-all ${captionSizeCls} ${captionContrastCls}`}
+              className={`h-full overflow-y-auto p-6 leading-relaxed font-medium transition-all ${captionSizeCls}`}
             >
               {!transcript && !interimTranscript && !isListening ? (
                 <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 space-y-4">
