@@ -44,15 +44,12 @@ export function Navbar() {
         <Link href="/">
           <div
             data-testid="navbar-logo"
-            className={cn(
-              "flex items-center cursor-pointer rounded-lg",
-              theme === "dark" ? "px-0 py-0" : "bg-white px-3 py-1"
-            )}
+            className="flex items-center cursor-pointer"
           >
             <img
               src={theme === "dark" ? "/logo-dark.png" : "/logo.png"}
               alt="ClassSense"
-              className="h-8 w-auto"
+              className="h-11 w-auto"
             />
           </div>
         </Link>
