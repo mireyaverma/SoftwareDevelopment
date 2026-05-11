@@ -42,9 +42,8 @@ export function Navbar() {
     <header className="sticky top-0 z-50 w-full border-b bg-background/80 backdrop-blur" data-testid="navbar">
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         <Link href="/">
-          <div className="flex items-center gap-1 cursor-pointer" data-testid="navbar-logo">
-            <span className="text-xl font-bold text-foreground tracking-tight">Class</span>
-            <span className="text-xl font-bold text-primary tracking-tight">Sense</span>
+          <div className="flex items-center cursor-pointer" data-testid="navbar-logo">
+            <img src="/logo.svg" alt="ClassSense" className="h-9 w-auto" />
           </div>
         </Link>
 

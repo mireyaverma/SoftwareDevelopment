@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 52">
+  <!-- C arc (also serves as the "C" in ClassSense) -->
+  <path d="M 38,6 A 20,20 0 1 0 38,46" fill="none" stroke="#2563EB" stroke-width="7" stroke-linecap="round"/>
+  <!-- Three horizontal lines inside the C, dark → light -->
+  <line x1="14" y1="19" x2="35" y2="19" stroke="#1E3A8A" stroke-width="5" stroke-linecap="round"/>
+  <line x1="14" y1="28" x2="35" y2="28" stroke="#3B82F6" stroke-width="5" stroke-linecap="round"/>
+  <line x1="14" y1="37" x2="35" y2="37" stroke="#93C5FD" stroke-width="5" stroke-linecap="round"/>
+  <!-- "lassSense" text — C arc acts as the leading "C" -->
+  <text x="48" y="36" font-family="Inter, ui-sans-serif, system-ui, Arial, sans-serif" font-size="24" font-weight="500" fill="white" letter-spacing="-0.2">lassSense</text>
+</svg>
