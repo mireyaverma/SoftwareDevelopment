@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Layout } from "@/components/layout";
+import { ReadAloud } from "@/components/read-aloud";
 
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
@@ -38,6 +39,7 @@ function App() {
             <Layout>
               <Router />
             </Layout>
+            <ReadAloud />
           </WouterRouter>
           <Toaster />
         </TooltipProvider>
