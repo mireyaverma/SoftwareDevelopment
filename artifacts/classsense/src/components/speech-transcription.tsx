@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Mic, Square, Trash2, FileText, AlertCircle, Tag } from "lucide-react";
+import { Mic, Square, Trash2, FileText, AlertCircle, Tag, RefreshCw, Type, Contrast } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,7 @@ const KEYWORD_RULES: Array<{
   category: string;
   color: string;
   badgeClass: string;
+  bgHighlight: string;
   tooltip: string;
 }> = [
   {
@@ -25,6 +26,7 @@ const KEYWORD_RULES: Array<{
     category: "Assignment",
     color: "text-blue-400",
     badgeClass: "bg-blue-500/15 text-blue-400 border-blue-500/30",
+    bgHighlight: "bg-blue-500/10 border-l-[3px] border-blue-500 pl-2 rounded-r-sm",
     tooltip: "Indicates a homework or assignment",
   },
   {
@@ -32,6 +34,7 @@ const KEYWORD_RULES: Array<{
     category: "Assessment",
     color: "text-rose-400",
     badgeClass: "bg-rose-500/15 text-rose-400 border-rose-500/30",
+    bgHighlight: "bg-rose-500/10 border-l-[3px] border-rose-500 pl-2 rounded-r-sm",
     tooltip: "Indicates an upcoming test, quiz, or exam",
   },
   {
@@ -39,6 +42,7 @@ const KEYWORD_RULES: Array<{
     category: "Deadline",
     color: "text-orange-400",
     badgeClass: "bg-orange-500/15 text-orange-400 border-orange-500/30",
+    bgHighlight: "bg-orange-500/10 border-l-[3px] border-orange-500 pl-2 rounded-r-sm",
     tooltip: "Indicates a due date or deadline",
   },
   {
@@ -46,6 +50,7 @@ const KEYWORD_RULES: Array<{
     category: "Important",
     color: "text-amber-400",
     badgeClass: "bg-amber-500/15 text-amber-400 border-amber-500/30",
+    bgHighlight: "bg-amber-500/10 border-l-[3px] border-amber-500 pl-2 rounded-r-sm",
     tooltip: "Flagged as important by the speaker",
   },
   {
@@ -53,6 +58,7 @@ const KEYWORD_RULES: Array<{
     category: "Review",
     color: "text-purple-400",
     badgeClass: "bg-purple-500/15 text-purple-400 border-purple-500/30",
+    bgHighlight: "bg-purple-500/10 border-l-[3px] border-purple-500 pl-2 rounded-r-sm",
     tooltip: "Topic marked for review or study",
   },
 ];
@@ -65,16 +71,13 @@ function getRuleForWord(word: string) {
 
 // ─── Smart notes logic ─────────────────────────────────────────────────────
 
-// Words that signal a clause boundary when scanning backward — stop here
 const STOP_BACK = new Set(["and", "but", "also", "plus", "however", "additionally"]);
-// Words to skip over (don't include in note start) when scanning backward
 const SKIP_BACK = new Set([
   "the", "a", "an", "there", "are", "is", "was", "were", "will", "be",
   "hello", "hi", "hey", "so", "now", "okay", "alright", "today", "right",
   "we", "you", "i", "they", "it", "this", "your", "my", "our", "his", "her", "their",
 ]);
 
-// Strip uninformative openers from a note phrase
 function cleanNoteText(text: string): string {
   const result = text
     .replace(/^(so|well|um+|uh+|and|but|also|now|okay|alright|right|hello|hi)\s+/gi, "")
@@ -88,7 +91,6 @@ function cleanNoteText(text: string): string {
   return result.charAt(0).toUpperCase() + result.slice(1);
 }
 
-// Trim trailing words that leave a phrase hanging
 const TRAILING_FILLER = /\s+\b(that|which|who|where|we|they|you|it|this|these|those|will|be|have|had|and|but|or|of|the|a|an|on|in|at|to|for|with|by|from)\s*$/i;
 
 interface SmartNote {
@@ -100,10 +102,8 @@ interface SmartNote {
 function generateSmartNotes(transcript: string): SmartNote[] {
   if (!transcript.trim()) return [];
 
-  // Tokenize into words
   const words = transcript.trim().split(/\s+/);
 
-  // Find every keyword hit (word index + rule)
   const hits: Array<{ idx: number; rule: typeof KEYWORD_RULES[0] }> = [];
   for (let i = 0; i < words.length; i++) {
     const w = words[i].replace(/[.,?!;:'"]/g, "").toLowerCase();
@@ -112,7 +112,6 @@ function generateSmartNotes(transcript: string): SmartNote[] {
   }
   if (hits.length === 0) return [];
 
-  // Cluster adjacent hits that are within 4 words — they belong to the same phrase
   const clusters: (typeof hits)[] = [];
   let cur = [hits[0]];
   for (let i = 1; i < hits.length; i++) {
@@ -133,21 +132,18 @@ function generateSmartNotes(transcript: string): SmartNote[] {
     const firstHit = cluster[0];
     const lastHit = cluster[cluster.length - 1];
 
-    // ── Scan backward up to 2 words for useful context ──────────────────
     let start = firstHit.idx;
     for (let i = firstHit.idx - 1; i >= Math.max(0, firstHit.idx - 2); i--) {
       const w = words[i].replace(/[.,?!;:'"]/g, "").toLowerCase();
-      if (STOP_BACK.has(w)) break;          // conjunction = new clause boundary
-      if (!SKIP_BACK.has(w)) start = i;     // useful word — include it
+      if (STOP_BACK.has(w)) break;
+      if (!SKIP_BACK.has(w)) start = i;
     }
 
-    // ── Scan forward up to 8 words for context ────────────────────────────
     const nextClusterStart = c < clusters.length - 1 ? clusters[c + 1][0].idx : words.length;
     const maxForward = Math.min(nextClusterStart - 1, lastHit.idx + 8);
     let end = lastHit.idx;
     for (let i = lastHit.idx + 1; i <= maxForward; i++) {
       const w = words[i].replace(/[.,?!;:'"]/g, "").toLowerCase();
-      // Stop when a conjunction introduces the next clause ("and there…" or "and [keyword]")
       if (["and", "but", "also", "however"].includes(w)) {
         const next1 = (words[i + 1] ?? "").replace(/[.,?!;:'"]/g, "").toLowerCase();
         if (next1 === "there" || ALL_KEYWORDS.includes(next1)) break;
@@ -155,7 +151,6 @@ function generateSmartNotes(transcript: string): SmartNote[] {
       end = i;
     }
 
-    // ── Build, trim, clean ────────────────────────────────────────────────
     let phrase = words.slice(start, end + 1).join(" ");
     phrase = phrase.replace(TRAILING_FILLER, "").trim();
     const cleaned = cleanNoteText(phrase);
@@ -168,6 +163,47 @@ function generateSmartNotes(transcript: string): SmartNote[] {
   }
 
   return notes;
+}
+
+// ─── Caption size options ──────────────────────────────────────────────────
+const CAPTION_SIZES = [
+  { label: "A", key: "sm", cls: "text-[18px]" },
+  { label: "A", key: "md", cls: "text-[24px]" },
+  { label: "A", key: "lg", cls: "text-[30px]" },
+] as const;
+type CaptionSize = "sm" | "md" | "lg";
+
+// ─── Clause-level announcement highlighting ────────────────────────────────
+// Splits on conjunctions but keeps them attached to the following clause
+function splitIntoClauses(text: string): string[] {
+  return text
+    .split(/(?=\b(?:and|but|also|however)\b)/gi)
+    .map(s => s.trim())
+    .filter(s => s.length > 0);
+}
+
+function renderWords(tokens: string[], isInterim: boolean) {
+  return tokens.map((token, ti) => {
+    if (!token.trim()) return <span key={ti}>{token}</span>;
+    const clean = token.replace(/[.,?!;:'"]/g, "").toLowerCase();
+    const rule = !isInterim ? getRuleForWord(clean) : null;
+    if (rule) {
+      return (
+        <Tooltip key={ti}>
+          <TooltipTrigger asChild>
+            <span className={`${rule.color} border-b-2 border-current font-semibold cursor-help px-0.5`}>
+              {token}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="top" className="max-w-[200px] text-center">
+            <p className="text-xs font-medium">{rule.category}</p>
+            <p className="text-xs text-muted-foreground">{rule.tooltip}</p>
+          </TooltipContent>
+        </Tooltip>
+      );
+    }
+    return <span key={ti}>{token}</span>;
+  });
 }
 
 // ─── Component ─────────────────────────────────────────────────────────────
@@ -185,9 +221,18 @@ export function SpeechTranscription({
   const [interimTranscript, setInterimTranscript] = useState("");
   const [notes, setNotes] = useState<SmartNote[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [captionSize, setCaptionSize] = useState<CaptionSize>("md");
+  const [captionContrast, setCaptionContrast] = useState(false);
 
   const recognitionRef = useRef<any>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // Auto-generate notes when listening stops
+  useEffect(() => {
+    if (!isListening && transcript.trim()) {
+      setNotes(generateSmartNotes(transcript));
+    }
+  }, [isListening, transcript]);
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -231,7 +276,6 @@ export function SpeechTranscription({
     return () => { recognitionRef.current?.stop(); };
   }, [recognitionLang, onTranscriptChange]);
 
-
   const toggleListening = useCallback(() => {
     if (error && !window.SpeechRecognition && !window.webkitSpeechRecognition) return;
     if (isListening) {
@@ -260,35 +304,41 @@ export function SpeechTranscription({
     setNotes(generateSmartNotes(transcript));
   }, [transcript]);
 
-  // Render transcript with tooltip-highlighted keywords
+  // Render transcript with clause-level announcement highlighting + word tooltips
   const renderHighlighted = (text: string, isInterim = false) => {
     if (!text) return null;
-    const tokens = text.split(/(\s+)/);
+    const clauses = splitIntoClauses(text);
+
     return (
       <span className={isInterim ? "text-muted-foreground italic" : "text-foreground"}>
-        {tokens.map((token, i) => {
-          const clean = token.replace(/[.,?!;:]/g, "").toLowerCase();
-          const rule = ALL_KEYWORDS.includes(clean) ? getRuleForWord(clean) : null;
-          if (rule) {
+        {clauses.map((clause, ci) => {
+          const lower = clause.toLowerCase();
+          const matchedRule = !isInterim
+            ? KEYWORD_RULES.find(r => r.keywords.some(kw => lower.includes(kw)))
+            : null;
+          const tokens = clause.split(/(\s+)/);
+          const wordNodes = renderWords(tokens, isInterim);
+
+          if (matchedRule) {
             return (
-              <Tooltip key={i}>
-                <TooltipTrigger asChild>
-                  <span className={`${rule.color} border-b-2 border-current font-semibold cursor-help px-0.5`}>
-                    {token}
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="top" className="max-w-[200px] text-center">
-                  <p className="text-xs font-medium">{rule.category}</p>
-                  <p className="text-xs text-muted-foreground">{rule.tooltip}</p>
-                </TooltipContent>
-              </Tooltip>
+              <span
+                key={ci}
+                className={`inline my-0.5 mx-0.5 ${matchedRule.bgHighlight}`}
+              >
+                {wordNodes}
+              </span>
             );
           }
-          return <span key={i}>{token}</span>;
+          return <span key={ci}>{wordNodes}</span>;
         })}
       </span>
     );
   };
+
+  const captionSizeCls = CAPTION_SIZES.find(s => s.key === captionSize)?.cls ?? "text-[24px]";
+  const captionContrastCls = captionContrast
+    ? "bg-black text-white rounded-xl p-2"
+    : "";
 
   return (
     <div className="w-full max-w-5xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -309,7 +359,7 @@ export function SpeechTranscription({
             </Badge>
           </div>
           <p className="text-muted-foreground text-sm">
-            Keywords are underlined — hover to see why they were flagged.
+            Keywords are underlined — announcement phrases are highlighted.
           </p>
         </div>
 
@@ -361,16 +411,59 @@ export function SpeechTranscription({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Transcript panel */}
         <Card className="lg:col-span-2 border-card-border shadow-xl flex flex-col h-[500px] overflow-hidden bg-card/50 backdrop-blur-sm">
-          <CardHeader className="border-b border-card-border/50 bg-card/80 py-4">
-            <CardTitle className="text-xl flex items-center gap-2">
-              <FileText className="h-5 w-5 text-primary" />
-              Live Transcript
-            </CardTitle>
+          <CardHeader className="border-b border-card-border/50 bg-card/80 py-3 px-4">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="text-xl flex items-center gap-2">
+                <FileText className="h-5 w-5 text-primary" />
+                Live Transcript
+              </CardTitle>
+
+              {/* Caption display controls */}
+              <div className="flex items-center gap-1.5">
+                {/* Font size buttons */}
+                <div className="flex items-center border border-border rounded-lg overflow-hidden">
+                  {CAPTION_SIZES.map((s, idx) => (
+                    <button
+                      key={s.key}
+                      onClick={() => setCaptionSize(s.key)}
+                      className={`px-2 py-1 transition-colors ${
+                        captionSize === s.key
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-transparent text-muted-foreground hover:bg-muted"
+                      } ${idx > 0 ? "border-l border-border" : ""}`}
+                      style={{ fontSize: idx === 0 ? "11px" : idx === 1 ? "14px" : "18px", fontWeight: 700, lineHeight: 1 }}
+                      title={`Caption size: ${s.key}`}
+                    >
+                      A
+                    </button>
+                  ))}
+                </div>
+
+                {/* High contrast caption toggle */}
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      onClick={() => setCaptionContrast(v => !v)}
+                      className={`p-1.5 rounded-lg border border-border transition-colors ${
+                        captionContrast
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-transparent text-muted-foreground hover:bg-muted"
+                      }`}
+                    >
+                      <Contrast className="h-4 w-4" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    <p className="text-xs">High-contrast captions</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+            </div>
           </CardHeader>
           <CardContent className="flex-1 overflow-hidden p-0 relative">
             <div
               ref={scrollContainerRef}
-              className="h-full overflow-y-auto p-6 text-[22px] leading-relaxed font-medium"
+              className={`h-full overflow-y-auto p-6 leading-relaxed font-medium transition-all ${captionSizeCls} ${captionContrastCls}`}
             >
               {!transcript && !interimTranscript && !isListening ? (
                 <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 space-y-4">
@@ -380,7 +473,7 @@ export function SpeechTranscription({
                   </p>
                 </div>
               ) : (
-                <div className="pb-8">
+                <div className="pb-8 space-y-1">
                   {renderHighlighted(transcript)}
                   {interimTranscript && (
                     <span className="opacity-60 ml-1">{renderHighlighted(interimTranscript, true)}</span>
@@ -400,16 +493,31 @@ export function SpeechTranscription({
               <Tag className="h-5 w-5 text-primary" />
               Key Notes
             </CardTitle>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={handleGenerate}
-              disabled={!transcript}
-              className="border-primary/30 hover:bg-primary/10 text-primary"
-              data-testid="button-generate-notes"
-            >
-              Generate
-            </Button>
+            <div className="flex items-center gap-1.5">
+              {notes.length > 0 && (
+                <Badge variant="secondary" className="text-xs tabular-nums">
+                  {notes.length}
+                </Badge>
+              )}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleGenerate}
+                    disabled={!transcript}
+                    className="border-primary/30 hover:bg-primary/10 text-primary gap-1.5"
+                    data-testid="button-generate-notes"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Refresh
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  <p className="text-xs">Notes auto-update when you stop listening. Click to refresh now.</p>
+                </TooltipContent>
+              </Tooltip>
+            </div>
           </CardHeader>
           <CardContent className="flex-1 overflow-y-auto p-4">
             {notes.length > 0 ? (
@@ -430,7 +538,7 @@ export function SpeechTranscription({
               <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 text-center space-y-3 px-4">
                 <Tag className="h-10 w-10" />
                 <p className="text-sm leading-relaxed">
-                  Press "Generate" to extract assignments, deadlines, and key reminders from the transcript.
+                  Notes auto-generate when you stop listening, or click Refresh anytime.
                 </p>
               </div>
             )}

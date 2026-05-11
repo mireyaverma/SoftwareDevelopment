@@ -1,0 +1,150 @@
+For Hearing Accessibility (probably your strongest category)
+Smart “Important Announcement” Detection
+
+You already mentioned this. Instead of a popup that stays forever:
+
+highlight important announcements in the transcript
+add an icon or color tag
+hovering shows a short AI summary
+allow “pinning” important messages
+
+This feels polished and practical.
+
+Example:
+
+“Quiz Friday”
+→ AI tag: “Upcoming assessment announcement”
+
+Better Key Notes System
+
+This is probably one of the biggest score boosters.
+
+Right now you said it copies almost everything. Instead:
+
+summarize only major concepts
+remove filler speech
+auto-group topics
+generate bullet points
+detect definitions/formulas/dates
+
+Judges LOVE when AI improves usability instead of dumping text.
+
+You could market it as:
+
+“AI-assisted note condensation for students with hearing impairments.”
+
+That sounds professional.
+
+Live Caption Customization
+
+Huge accessibility feature.
+
+Add:
+
+font scaling
+high contrast mode
+dyslexia-friendly font
+color themes
+speaker labels
+
+Accessibility judges notice this immediately because it shows real accessibility thinking.
+
+“Missed That” Replay Button
+
+Very unique feature.
+
+A student could:
+
+click a sentence
+replay only the last 10–15 seconds
+see synced transcript text
+
+This is extremely useful for hearing disabilities.
+
+For Vision Accessibility
+
+If your project mainly supports hearing disabilities, adding even ONE strong vision feature helps a lot because the theme includes both.
+
+Text-to-Speech Mode
+
+Add:
+
+read transcript aloud
+keyboard shortcut controls
+adjustable reading speed
+Keyboard Navigation
+
+Very underrated.
+
+Allow:
+
+tab navigation
+shortcut keys
+screen-reader-friendly labels
+
+Judges often care about actual accessibility standards.
+
+AI Image Description
+
+If slides/images are uploaded:
+
+generate descriptions automatically
+
+Example:
+
+“This graph shows increasing temperatures from 2000–2025.”
+
+That’s advanced accessibility.
+
+BIGGEST “Stand Out” Feature
+Teacher Mode + Student Mode
+
+This makes your project feel like a real platform.
+
+Teacher mode:
+
+upload slides
+send announcements
+generate summaries
+
+Student mode:
+
+captions
+notes
+replay
+accessibility settings
+
+That feels much more complete than “just a transcription app.”
+
+Presentation Tricks That Impress Judges
+
+During demo:
+
+intentionally speak unclearly and show captions still working
+show accessibility settings live
+demonstrate how summaries reduce overload
+explain WHY each feature helps users
+
+Judges score the problem-solving thinking, not just coding.
+
+What NOT to Waste Time On
+
+Avoid spending hours on:
+
+animations
+fancy graphics
+login systems
+social features
+overcomplicated dashboards
+
+Accessibility + usability + reliability matter more.
+
+Probably Your Highest-Value Improvements Tonight/Tomorrow
+
+If you only add 3 things:
+
+Better AI-generated key notes
+Caption/font accessibility controls
+Important announcement highlighting + summaries
+
+Those directly support the theme and make the project feel polished and purposeful.
