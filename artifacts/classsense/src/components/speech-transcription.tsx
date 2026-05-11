@@ -1,9 +1,13 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Mic, Square, Trash2, FileText, AlertCircle, Tag, RefreshCw, Type, Contrast } from "lucide-react";
+import {
+  Mic, Square, Trash2, FileText, AlertCircle, Tag,
+  RefreshCw, Contrast, CheckSquare, List, BookOpen,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Checkbox } from "@/components/ui/checkbox";
 
 declare global {
   interface Window {
@@ -69,6 +73,101 @@ function getRuleForWord(word: string) {
   return KEYWORD_RULES.find(r => r.keywords.includes(word)) ?? null;
 }
 
+// ─── Tone / Emotion detection ───────────────────────────────────────────────
+const TONE_RULES: Array<{
+  keywords: string[];
+  tone: string;
+  emoji: string;
+  badgeClass: string;
+}> = [
+  {
+    keywords: ["urgent", "immediately", "must", "critical", "emergency", "right now", "asap", "crucial", "now"],
+    tone: "Urgent",
+    emoji: "🚨",
+    badgeClass: "bg-red-500/15 text-red-400 border-red-500/30",
+  },
+  {
+    keywords: ["reminder", "remember", "don't forget", "make sure", "keep in mind", "note that", "please note", "please"],
+    tone: "Reminder",
+    emoji: "🔔",
+    badgeClass: "bg-yellow-500/15 text-yellow-400 border-yellow-500/30",
+  },
+  {
+    keywords: ["warning", "careful", "caution", "watch out", "be aware", "beware"],
+    tone: "Warning",
+    emoji: "⚠️",
+    badgeClass: "bg-orange-600/15 text-orange-400 border-orange-600/30",
+  },
+  {
+    keywords: ["excited", "exciting", "great news", "wonderful", "fantastic", "amazing", "happy to announce"],
+    tone: "Exciting",
+    emoji: "🎉",
+    badgeClass: "bg-green-500/15 text-green-400 border-green-500/30",
+  },
+];
+
+function detectTone(text: string): { tone: string; emoji: string; badgeClass: string } | null {
+  const lower = text.toLowerCase();
+  for (const tr of TONE_RULES) {
+    if (tr.keywords.some(kw => lower.includes(kw))) {
+      return { tone: tr.tone, emoji: tr.emoji, badgeClass: tr.badgeClass };
+    }
+  }
+  return null;
+}
+
+// ─── Smart Vocabulary ───────────────────────────────────────────────────────
+const VOCABULARY: Record<string, string> = {
+  hypothesis: "A proposed explanation that can be tested through experiments",
+  theorem: "A mathematical statement proven through logical reasoning",
+  coefficient: "A number multiplied by a variable in an expression",
+  algorithm: "A step-by-step procedure for solving a problem",
+  variable: "A symbol representing an unknown or changing quantity",
+  derivative: "The rate of change of a function at a given point",
+  integral: "The area under a curve; the reverse of differentiation",
+  synthesis: "Combining elements to form a new whole",
+  analysis: "Breaking something into parts to understand it better",
+  inference: "A conclusion reached through evidence and reasoning",
+  phenomenon: "An observable fact or event in the natural world",
+  organism: "A living thing such as a plant, animal, or microbe",
+  nucleus: "The central part of a cell or atom containing core material",
+  chromosome: "A structure in cells that carries genetic information",
+  photosynthesis: "The process plants use to convert sunlight into food",
+  metabolism: "Chemical processes that maintain life in an organism",
+  ecosystem: "A community of organisms interacting with their environment",
+  equilibrium: "A state of balance between opposing forces",
+  velocity: "Speed in a specific direction",
+  acceleration: "The rate of change of velocity over time",
+  momentum: "Mass × velocity; the tendency of an object to keep moving",
+  entropy: "A measure of disorder or randomness in a system",
+  molecule: "Two or more atoms chemically bonded together",
+  compound: "A substance formed from two or more different elements",
+  polynomial: "A math expression with multiple variable terms",
+  quadratic: "A polynomial with a highest power of two (e.g. x²)",
+  perpendicular: "At a right angle (90°) to another line or plane",
+  circumference: "The total distance around the outside of a circle",
+  denominator: "The bottom number in a fraction",
+  numerator: "The top number in a fraction",
+  gradient: "The steepness or slope of a line or surface",
+  symmetry: "When two halves of a shape are mirror images",
+  congruent: "Identical in shape and size",
+  adjacent: "Next to or immediately beside something",
+  periodicity: "The tendency for properties to recur at regular intervals",
+  oxidation: "A chemical reaction where electrons are lost",
+  reduction: "A chemical reaction where electrons are gained",
+  mitosis: "Cell division producing two identical daughter cells",
+  osmosis: "Movement of water through a semi-permeable membrane",
+  alliteration: "Repetition of the same consonant sound at word starts",
+  metaphor: "A figure of speech comparing two unlike things directly",
+  simile: "A comparison using 'like' or 'as'",
+  narrative: "A spoken or written account of connected events",
+  protagonist: "The main character in a story",
+  antagonist: "The character opposing the protagonist",
+  democracy: "A system of government by the people or elected representatives",
+  imperialism: "A policy of extending power through colonization or influence",
+  renaissance: "A period of cultural revival and learning (14th–17th century)",
+};
+
 // ─── Smart notes logic ─────────────────────────────────────────────────────
 
 const STOP_BACK = new Set(["and", "but", "also", "plus", "however", "additionally"]);
@@ -93,10 +192,13 @@ function cleanNoteText(text: string): string {
 
 const TRAILING_FILLER = /\s+\b(that|which|who|where|we|they|you|it|this|these|those|will|be|have|had|and|but|or|of|the|a|an|on|in|at|to|for|with|by|from)\s*$/i;
 
-interface SmartNote {
+export interface SmartNote {
   text: string;
   category: string;
   badgeClass: string;
+  tone?: string;
+  toneEmoji?: string;
+  toneBadgeClass?: string;
 }
 
 function generateSmartNotes(transcript: string): SmartNote[] {
@@ -154,12 +256,24 @@ function generateSmartNotes(transcript: string): SmartNote[] {
     let phrase = words.slice(start, end + 1).join(" ");
     phrase = phrase.replace(TRAILING_FILLER, "").trim();
     const cleaned = cleanNoteText(phrase);
-
     if (cleaned.length < 8) continue;
+
     const dedupeKey = cleaned.toLowerCase().slice(0, 50);
     if (seen.has(dedupeKey)) continue;
     seen.add(dedupeKey);
-    notes.push({ text: cleaned, category: firstHit.rule.category, badgeClass: firstHit.rule.badgeClass });
+
+    // Detect tone from broader context around the cluster
+    const contextWords = words.slice(Math.max(0, firstHit.idx - 5), Math.min(words.length, lastHit.idx + 5));
+    const toneResult = detectTone(contextWords.join(" "));
+
+    notes.push({
+      text: cleaned,
+      category: firstHit.rule.category,
+      badgeClass: firstHit.rule.badgeClass,
+      tone: toneResult?.tone,
+      toneEmoji: toneResult?.emoji,
+      toneBadgeClass: toneResult?.badgeClass,
+    });
   }
 
   return notes;
@@ -167,14 +281,13 @@ function generateSmartNotes(transcript: string): SmartNote[] {
 
 // ─── Caption size options ──────────────────────────────────────────────────
 const CAPTION_SIZES = [
-  { label: "A", key: "sm", cls: "text-[18px]" },
-  { label: "A", key: "md", cls: "text-[24px]" },
-  { label: "A", key: "lg", cls: "text-[30px]" },
+  { key: "sm", cls: "text-[18px]" },
+  { key: "md", cls: "text-[24px]" },
+  { key: "lg", cls: "text-[30px]" },
 ] as const;
 type CaptionSize = "sm" | "md" | "lg";
 
 // ─── Clause-level announcement highlighting ────────────────────────────────
-// Splits on conjunctions but keeps them attached to the following clause
 function splitIntoClauses(text: string): string[] {
   return text
     .split(/(?=\b(?:and|but|also|however)\b)/gi)
@@ -187,6 +300,7 @@ function renderWords(tokens: string[], isInterim: boolean) {
     if (!token.trim()) return <span key={ti}>{token}</span>;
     const clean = token.replace(/[.,?!;:'"]/g, "").toLowerCase();
     const rule = !isInterim ? getRuleForWord(clean) : null;
+
     if (rule) {
       return (
         <Tooltip key={ti}>
@@ -202,6 +316,27 @@ function renderWords(tokens: string[], isInterim: boolean) {
         </Tooltip>
       );
     }
+
+    const vocabDef = !isInterim ? VOCABULARY[clean] : null;
+    if (vocabDef) {
+      return (
+        <Tooltip key={ti}>
+          <TooltipTrigger asChild>
+            <span className="border-b border-dotted border-sky-400/60 text-sky-300/90 cursor-help">
+              {token}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="top" className="max-w-[220px]">
+            <div className="flex items-center gap-1.5 mb-1">
+              <BookOpen className="h-3 w-3 text-sky-400 shrink-0" />
+              <p className="text-xs font-semibold text-sky-400 capitalize">{clean}</p>
+            </div>
+            <p className="text-xs text-muted-foreground leading-relaxed">{vocabDef}</p>
+          </TooltipContent>
+        </Tooltip>
+      );
+    }
+
     return <span key={ti}>{token}</span>;
   });
 }
@@ -210,11 +345,15 @@ function renderWords(tokens: string[], isInterim: boolean) {
 interface SpeechTranscriptionProps {
   recognitionLang?: string;
   onTranscriptChange?: (transcript: string) => void;
+  onNotesChange?: (notes: SmartNote[]) => void;
+  focusMode?: boolean;
 }
 
 export function SpeechTranscription({
   recognitionLang = "en-US",
   onTranscriptChange,
+  onNotesChange,
+  focusMode = false,
 }: SpeechTranscriptionProps) {
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState("");
@@ -223,6 +362,8 @@ export function SpeechTranscription({
   const [error, setError] = useState<string | null>(null);
   const [captionSize, setCaptionSize] = useState<CaptionSize>("md");
   const [captionContrast, setCaptionContrast] = useState(false);
+  const [viewMode, setViewMode] = useState<"notes" | "tasks">("notes");
+  const [checkedTasks, setCheckedTasks] = useState<Set<number>>(new Set());
 
   const recognitionRef = useRef<any>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -230,7 +371,9 @@ export function SpeechTranscription({
   // Auto-generate notes when listening stops
   useEffect(() => {
     if (!isListening && transcript.trim()) {
-      setNotes(generateSmartNotes(transcript));
+      const generated = generateSmartNotes(transcript);
+      setNotes(generated);
+      onNotesChange?.(generated);
     }
   }, [isListening, transcript]);
 
@@ -297,18 +440,30 @@ export function SpeechTranscription({
     setTranscript("");
     setInterimTranscript("");
     setNotes([]);
+    setCheckedTasks(new Set());
     onTranscriptChange?.("");
-  }, [onTranscriptChange]);
+    onNotesChange?.([]);
+  }, [onTranscriptChange, onNotesChange]);
 
   const handleGenerate = useCallback(() => {
-    setNotes(generateSmartNotes(transcript));
-  }, [transcript]);
+    const generated = generateSmartNotes(transcript);
+    setNotes(generated);
+    setCheckedTasks(new Set());
+    onNotesChange?.(generated);
+  }, [transcript, onNotesChange]);
+
+  const toggleTask = (idx: number) => {
+    setCheckedTasks(prev => {
+      const next = new Set(prev);
+      next.has(idx) ? next.delete(idx) : next.add(idx);
+      return next;
+    });
+  };
 
   // Render transcript with clause-level announcement highlighting + word tooltips
   const renderHighlighted = (text: string, isInterim = false) => {
     if (!text) return null;
     const clauses = splitIntoClauses(text);
-
     return (
       <span className={isInterim ? "text-muted-foreground italic" : "text-foreground"}>
         {clauses.map((clause, ci) => {
@@ -318,13 +473,9 @@ export function SpeechTranscription({
             : null;
           const tokens = clause.split(/(\s+)/);
           const wordNodes = renderWords(tokens, isInterim);
-
           if (matchedRule) {
             return (
-              <span
-                key={ci}
-                className={`inline my-0.5 mx-0.5 ${matchedRule.bgHighlight}`}
-              >
+              <span key={ci} className={`inline my-0.5 mx-0.5 ${matchedRule.bgHighlight}`}>
                 {wordNodes}
               </span>
             );
@@ -336,9 +487,13 @@ export function SpeechTranscription({
   };
 
   const captionSizeCls = CAPTION_SIZES.find(s => s.key === captionSize)?.cls ?? "text-[24px]";
-  const captionContrastCls = captionContrast
-    ? "bg-black text-white rounded-xl p-2"
-    : "";
+  const captionContrastCls = captionContrast ? "bg-black text-white rounded-xl p-2" : "";
+  const panelHeight = focusMode ? "h-[600px]" : "h-[500px]";
+
+  // Task-list notes: only show actionable categories
+  const taskNotes = notes.filter(n =>
+    ["Assignment", "Assessment", "Deadline"].includes(n.category)
+  );
 
   return (
     <div className="w-full max-w-5xl mx-auto space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -359,7 +514,7 @@ export function SpeechTranscription({
             </Badge>
           </div>
           <p className="text-muted-foreground text-sm">
-            Keywords are underlined — announcement phrases are highlighted.
+            Keywords are highlighted · dotted words have vocabulary tips
           </p>
         </div>
 
@@ -408,9 +563,9 @@ export function SpeechTranscription({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className={`grid grid-cols-1 ${focusMode ? "" : "lg:grid-cols-3"} gap-6`}>
         {/* Transcript panel */}
-        <Card className="lg:col-span-2 border-card-border shadow-xl flex flex-col h-[500px] overflow-hidden bg-card/50 backdrop-blur-sm">
+        <Card className={`${focusMode ? "" : "lg:col-span-2"} border-card-border shadow-xl flex flex-col ${panelHeight} overflow-hidden bg-card/50 backdrop-blur-sm`}>
           <CardHeader className="border-b border-card-border/50 bg-card/80 py-3 px-4">
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="text-xl flex items-center gap-2">
@@ -418,7 +573,6 @@ export function SpeechTranscription({
                 Live Transcript
               </CardTitle>
 
-              {/* Caption display controls */}
               <div className="flex items-center gap-1.5">
                 {/* Font size buttons */}
                 <div className="flex items-center border border-border rounded-lg overflow-hidden">
@@ -432,14 +586,13 @@ export function SpeechTranscription({
                           : "bg-transparent text-muted-foreground hover:bg-muted"
                       } ${idx > 0 ? "border-l border-border" : ""}`}
                       style={{ fontSize: idx === 0 ? "11px" : idx === 1 ? "14px" : "18px", fontWeight: 700, lineHeight: 1 }}
-                      title={`Caption size: ${s.key}`}
+                      title={`Caption size ${s.key}`}
                     >
                       A
                     </button>
                   ))}
                 </div>
 
-                {/* High contrast caption toggle */}
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
@@ -488,17 +641,38 @@ export function SpeechTranscription({
 
         {/* Smart Key Notes panel */}
         <Card className="border-card-border shadow-xl flex flex-col h-[500px] bg-card/50 backdrop-blur-sm">
-          <CardHeader className="border-b border-card-border/50 bg-card/80 py-4 flex flex-row items-center justify-between">
-            <CardTitle className="text-xl flex items-center gap-2">
+          <CardHeader className="border-b border-card-border/50 bg-card/80 py-3 px-4 flex flex-row items-center justify-between">
+            <CardTitle className="text-lg flex items-center gap-2">
               <Tag className="h-5 w-5 text-primary" />
               Key Notes
-            </CardTitle>
-            <div className="flex items-center gap-1.5">
               {notes.length > 0 && (
-                <Badge variant="secondary" className="text-xs tabular-nums">
-                  {notes.length}
-                </Badge>
+                <Badge variant="secondary" className="text-xs tabular-nums ml-1">{notes.length}</Badge>
               )}
+            </CardTitle>
+            <div className="flex items-center gap-1">
+              {/* Notes / Tasks toggle */}
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    onClick={() => setViewMode("notes")}
+                    className={`p-1.5 rounded-md transition-colors ${viewMode === "notes" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
+                  >
+                    <List className="h-4 w-4" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom"><p className="text-xs">Notes view</p></TooltipContent>
+              </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    onClick={() => setViewMode("tasks")}
+                    className={`p-1.5 rounded-md transition-colors ${viewMode === "tasks" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
+                  >
+                    <CheckSquare className="h-4 w-4" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom"><p className="text-xs">Task list</p></TooltipContent>
+              </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -506,41 +680,98 @@ export function SpeechTranscription({
                     variant="outline"
                     onClick={handleGenerate}
                     disabled={!transcript}
-                    className="border-primary/30 hover:bg-primary/10 text-primary gap-1.5"
+                    className="border-primary/30 hover:bg-primary/10 text-primary gap-1.5 ml-1"
                     data-testid="button-generate-notes"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
-                    Refresh
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent side="bottom">
-                  <p className="text-xs">Notes auto-update when you stop listening. Click to refresh now.</p>
-                </TooltipContent>
+                <TooltipContent side="bottom"><p className="text-xs">Refresh notes now</p></TooltipContent>
               </Tooltip>
             </div>
           </CardHeader>
           <CardContent className="flex-1 overflow-y-auto p-4">
-            {notes.length > 0 ? (
-              <ul className="space-y-3">
-                {notes.map((note, i) => (
-                  <li key={i} className="flex gap-2 items-start">
-                    <Badge
-                      variant="outline"
-                      className={`text-[10px] font-semibold shrink-0 mt-0.5 px-1.5 py-0 ${note.badgeClass}`}
-                    >
-                      {note.category}
-                    </Badge>
-                    <span className="text-sm leading-snug text-card-foreground">{note.text}</span>
-                  </li>
-                ))}
-              </ul>
+            {viewMode === "notes" ? (
+              notes.length > 0 ? (
+                <ul className="space-y-3">
+                  {notes.map((note, i) => (
+                    <li key={i} className="flex flex-col gap-1.5">
+                      <div className="flex gap-1.5 flex-wrap">
+                        <Badge
+                          variant="outline"
+                          className={`text-[10px] font-semibold shrink-0 px-1.5 py-0 ${note.badgeClass}`}
+                        >
+                          {note.category}
+                        </Badge>
+                        {note.tone && (
+                          <Badge
+                            variant="outline"
+                            className={`text-[10px] font-semibold shrink-0 px-1.5 py-0 ${note.toneBadgeClass}`}
+                          >
+                            {note.toneEmoji} {note.tone}
+                          </Badge>
+                        )}
+                      </div>
+                      <span className="text-sm leading-snug text-card-foreground">{note.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 text-center space-y-3 px-4">
+                  <Tag className="h-10 w-10" />
+                  <p className="text-sm leading-relaxed">
+                    Notes auto-generate when you stop listening, or refresh manually.
+                  </p>
+                </div>
+              )
             ) : (
-              <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 text-center space-y-3 px-4">
-                <Tag className="h-10 w-10" />
-                <p className="text-sm leading-relaxed">
-                  Notes auto-generate when you stop listening, or click Refresh anytime.
-                </p>
-              </div>
+              /* Task list view */
+              taskNotes.length > 0 ? (
+                <div className="space-y-4">
+                  {taskNotes.map((note, i) => (
+                    <div key={i} className="flex gap-3 items-start">
+                      <Checkbox
+                        id={`task-${i}`}
+                        checked={checkedTasks.has(i)}
+                        onCheckedChange={() => toggleTask(i)}
+                        className="mt-0.5 shrink-0"
+                      />
+                      <div className="flex flex-col gap-1 flex-1">
+                        <label
+                          htmlFor={`task-${i}`}
+                          className={`text-sm leading-snug cursor-pointer transition-all ${
+                            checkedTasks.has(i) ? "line-through text-muted-foreground" : "text-card-foreground"
+                          }`}
+                        >
+                          {note.text}
+                        </label>
+                        <div className="flex gap-1 flex-wrap">
+                          <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${note.badgeClass}`}>
+                            {note.category}
+                          </Badge>
+                          {note.tone && (
+                            <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${note.toneBadgeClass}`}>
+                              {note.toneEmoji} {note.tone}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  {checkedTasks.size > 0 && (
+                    <p className="text-xs text-muted-foreground text-center pt-2">
+                      {checkedTasks.size} of {taskNotes.length} completed
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 text-center space-y-3 px-4">
+                  <CheckSquare className="h-10 w-10" />
+                  <p className="text-sm leading-relaxed">
+                    Assignments, tests, and deadlines appear here as a checklist.
+                  </p>
+                </div>
+              )
             )}
           </CardContent>
         </Card>

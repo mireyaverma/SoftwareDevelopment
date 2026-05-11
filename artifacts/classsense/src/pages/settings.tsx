@@ -1,9 +1,49 @@
 import { useState, useEffect } from "react";
-import { Settings as SettingsIcon, Moon, Sun, Type, MoveDiagonal, Eye } from "lucide-react";
+import { Settings as SettingsIcon, Moon, Sun, Type, MoveDiagonal, Eye, Headphones, Brain, BookOpen, Sparkles } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
+import { Badge } from "@/components/ui/badge";
 import { useTheme } from "@/components/theme-provider";
+
+const PROFILES = [
+  {
+    id: "hearing",
+    icon: <Headphones className="h-5 w-5" />,
+    label: "Hearing Support",
+    description: "High-contrast captions, large text",
+    color: "border-blue-500/40 bg-blue-500/5 hover:bg-blue-500/10",
+    activeColor: "border-blue-500 bg-blue-500/15",
+    settings: { highContrast: true, dyslexiaFont: false, reduceMotion: false, fontSize: 18 },
+  },
+  {
+    id: "vision",
+    icon: <Eye className="h-5 w-5" />,
+    label: "Vision Support",
+    description: "Large text, dyslexia-friendly font",
+    color: "border-purple-500/40 bg-purple-500/5 hover:bg-purple-500/10",
+    activeColor: "border-purple-500 bg-purple-500/15",
+    settings: { highContrast: false, dyslexiaFont: true, reduceMotion: false, fontSize: 20 },
+  },
+  {
+    id: "adhd",
+    icon: <Brain className="h-5 w-5" />,
+    label: "ADHD / Focus",
+    description: "Reduced motion, minimal distractions",
+    color: "border-green-500/40 bg-green-500/5 hover:bg-green-500/10",
+    activeColor: "border-green-500 bg-green-500/15",
+    settings: { highContrast: false, dyslexiaFont: false, reduceMotion: true, fontSize: 16 },
+  },
+  {
+    id: "dyslexia",
+    icon: <BookOpen className="h-5 w-5" />,
+    label: "Dyslexia Support",
+    description: "Dyslexia font, comfortable sizing",
+    color: "border-amber-500/40 bg-amber-500/5 hover:bg-amber-500/10",
+    activeColor: "border-amber-500 bg-amber-500/15",
+    settings: { highContrast: false, dyslexiaFont: true, reduceMotion: false, fontSize: 18 },
+  },
+];
 
 export default function Settings() {
   const { theme, setTheme } = useTheme();
@@ -11,6 +51,7 @@ export default function Settings() {
   const [dyslexiaFont, setDyslexiaFont] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
   const [fontSize, setFontSize] = useState([16]);
+  const [activeProfile, setActiveProfile] = useState<string | null>(null);
 
   useEffect(() => {
     setHighContrast(document.documentElement.classList.contains("high-contrast"));
@@ -31,23 +72,45 @@ export default function Settings() {
   const handleHighContrast = (val: boolean) => {
     setHighContrast(val);
     toggleClass("high-contrast", val);
+    setActiveProfile(null);
   };
 
   const handleDyslexiaFont = (val: boolean) => {
     setDyslexiaFont(val);
     toggleClass("dyslexia-font", val);
+    setActiveProfile(null);
   };
 
   const handleReduceMotion = (val: boolean) => {
     setReduceMotion(val);
     toggleClass("reduce-motion", val);
+    setActiveProfile(null);
   };
 
   const handleFontSize = (val: number[]) => {
     setFontSize(val);
-    // Set font-size on the root element — all rem-based sizes scale with it
     document.documentElement.style.fontSize = `${val[0]}px`;
     localStorage.setItem("app-font-size", val[0].toString());
+    setActiveProfile(null);
+  };
+
+  const applyProfile = (profile: typeof PROFILES[0]) => {
+    const s = profile.settings;
+
+    setHighContrast(s.highContrast);
+    toggleClass("high-contrast", s.highContrast);
+
+    setDyslexiaFont(s.dyslexiaFont);
+    toggleClass("dyslexia-font", s.dyslexiaFont);
+
+    setReduceMotion(s.reduceMotion);
+    toggleClass("reduce-motion", s.reduceMotion);
+
+    setFontSize([s.fontSize]);
+    document.documentElement.style.fontSize = `${s.fontSize}px`;
+    localStorage.setItem("app-font-size", s.fontSize.toString());
+
+    setActiveProfile(profile.id);
   };
 
   return (
@@ -64,7 +127,47 @@ export default function Settings() {
           </div>
         </div>
 
+        {/* Accessibility Profiles */}
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-primary" />
+            <h2 className="font-semibold text-base">Quick Profiles</h2>
+            <Badge variant="secondary" className="text-xs">One-tap setup</Badge>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Select a profile to instantly configure settings for your accessibility needs.
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {PROFILES.map(profile => (
+              <button
+                key={profile.id}
+                onClick={() => applyProfile(profile)}
+                className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all text-center cursor-pointer ${
+                  activeProfile === profile.id ? profile.activeColor : profile.color
+                }`}
+              >
+                <div className={`${activeProfile === profile.id ? "text-foreground" : "text-muted-foreground"}`}>
+                  {profile.icon}
+                </div>
+                <div>
+                  <p className={`text-sm font-semibold leading-tight ${activeProfile === profile.id ? "text-foreground" : "text-muted-foreground"}`}>
+                    {profile.label}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5 leading-tight">{profile.description}</p>
+                </div>
+                {activeProfile === profile.id && (
+                  <Badge className="text-[10px] px-1.5 py-0 bg-foreground/10 text-foreground border-0">Active</Badge>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="space-y-4">
+          <h2 className="font-semibold text-base flex items-center gap-2">
+            <SettingsIcon className="h-4 w-4 text-muted-foreground" />
+            Individual Settings
+          </h2>
 
           <Card className="border-border">
             <CardContent className="p-6 flex items-center justify-between">
@@ -96,11 +199,7 @@ export default function Settings() {
                   <p className="text-sm text-muted-foreground">Increase global contrast and saturation</p>
                 </div>
               </div>
-              <Switch
-                checked={highContrast}
-                onCheckedChange={handleHighContrast}
-                data-testid="switch-global-contrast"
-              />
+              <Switch checked={highContrast} onCheckedChange={handleHighContrast} data-testid="switch-global-contrast" />
             </CardContent>
           </Card>
 
@@ -113,11 +212,7 @@ export default function Settings() {
                   <p className="text-sm text-muted-foreground">Uses Comic Sans with adjusted letter spacing and line height</p>
                 </div>
               </div>
-              <Switch
-                checked={dyslexiaFont}
-                onCheckedChange={handleDyslexiaFont}
-                data-testid="switch-dyslexia-font"
-              />
+              <Switch checked={dyslexiaFont} onCheckedChange={handleDyslexiaFont} data-testid="switch-dyslexia-font" />
             </CardContent>
           </Card>
 
@@ -160,11 +255,7 @@ export default function Settings() {
                   <p className="text-sm text-muted-foreground">Disable animations and transitions</p>
                 </div>
               </div>
-              <Switch
-                checked={reduceMotion}
-                onCheckedChange={handleReduceMotion}
-                data-testid="switch-reduce-motion"
-              />
+              <Switch checked={reduceMotion} onCheckedChange={handleReduceMotion} data-testid="switch-reduce-motion" />
             </CardContent>
           </Card>
 
