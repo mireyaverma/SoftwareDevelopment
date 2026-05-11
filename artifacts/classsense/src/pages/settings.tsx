@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Settings as SettingsIcon, Moon, Sun, Type, MoveDiagonal, Eye, Headphones, Brain, BookOpen, Sparkles } from "lucide-react";
+import { Settings as SettingsIcon, Moon, Sun, Type, MoveDiagonal, Eye, Headphones, Brain, Sparkles } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Slider } from "@/components/ui/slider";
@@ -33,15 +33,6 @@ const PROFILES = [
     color: "border-green-500/40 bg-green-500/5 hover:bg-green-500/10",
     activeColor: "border-green-500 bg-green-500/15",
     settings: { highContrast: false, dyslexiaFont: false, reduceMotion: true, fontSize: 16 },
-  },
-  {
-    id: "dyslexia",
-    icon: <BookOpen className="h-5 w-5" />,
-    label: "Dyslexia Support",
-    description: "Dyslexia font, comfortable sizing",
-    color: "border-amber-500/40 bg-amber-500/5 hover:bg-amber-500/10",
-    activeColor: "border-amber-500 bg-amber-500/15",
-    settings: { highContrast: false, dyslexiaFont: true, reduceMotion: false, fontSize: 18 },
   },
 ];
 
@@ -94,7 +85,26 @@ export default function Settings() {
     setActiveProfile(null);
   };
 
+  const resetToDefaults = () => {
+    setHighContrast(false);
+    toggleClass("high-contrast", false);
+    setDyslexiaFont(false);
+    toggleClass("dyslexia-font", false);
+    setReduceMotion(false);
+    toggleClass("reduce-motion", false);
+    setFontSize([16]);
+    document.documentElement.style.fontSize = "16px";
+    localStorage.setItem("app-font-size", "16");
+    setActiveProfile(null);
+  };
+
   const applyProfile = (profile: typeof PROFILES[0]) => {
+    // Clicking the active profile again resets everything to defaults
+    if (activeProfile === profile.id) {
+      resetToDefaults();
+      return;
+    }
+
     const s = profile.settings;
 
     setHighContrast(s.highContrast);
@@ -137,7 +147,7 @@ export default function Settings() {
           <p className="text-sm text-muted-foreground">
             Select a profile to instantly configure settings for your accessibility needs.
           </p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {PROFILES.map(profile => (
               <button
                 key={profile.id}
