@@ -30,12 +30,11 @@ function formatDate(d: Date) {
 // ── Contests ─────────────────────────────────────────────────────────────
 const CONTESTS = [
   {
-    name: "TSA Software Development",
+    name: "Software Development Challenge",
     level: "National",
     date: "June 2026",
     status: "upcoming",
     statusColor: "bg-blue-500/15 text-blue-400 border-blue-500/30",
-    desc: "Technology Student Association national championship in software development.",
   },
   {
     name: "State STEM Challenge",
@@ -43,7 +42,6 @@ const CONTESTS = [
     date: "April 2026",
     status: "recent",
     statusColor: "bg-green-500/15 text-green-400 border-green-500/30",
-    desc: "Statewide competition focusing on applied science and technology solutions.",
   },
   {
     name: "HOSA Future Health Professionals",
@@ -51,7 +49,6 @@ const CONTESTS = [
     date: "March 2026",
     status: "recent",
     statusColor: "bg-green-500/15 text-green-400 border-green-500/30",
-    desc: "Healthcare and science innovation contest for high school students.",
   },
 ];
 
@@ -279,7 +276,7 @@ export default function Home() {
                 <div className="text-4xl group-hover:scale-110 transition-transform">🏆</div>
                 <h3 className="text-lg font-bold text-amber-400">Contests</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  ClassSense was built for the TSA Software Development competition. We compete in educational technology contests to solve real-world accessibility problems.
+                  ClassSense participates in educational technology contests — building tools that solve real accessibility problems in classrooms.
                 </p>
               </div>
               <div className="space-y-2">
@@ -305,7 +302,7 @@ export default function Home() {
                 <div className="text-4xl group-hover:scale-110 transition-transform">🥇</div>
                 <h3 className="text-lg font-bold text-green-400">Prizes & Prep</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  Top placements in TSA Software Development come with scholarships and recognition. Our tool helps us earn those prizes by solving a problem that matters.
+                  Top placements in software and technology competitions come with scholarships and recognition. ClassSense competes by solving a problem that genuinely matters.
                 </p>
               </div>
               <div className="space-y-2">
@@ -404,10 +401,10 @@ export default function Home() {
             <Medal className="h-10 w-10 text-amber-400" />
           </div>
           <h2 className="text-3xl font-extrabold">
-            Built for the <span className="text-primary">TSA Software Development</span> competition
+            Making classrooms <span className="text-primary">accessible for everyone</span>
           </h2>
           <p className="text-muted-foreground text-lg max-w-xl mx-auto">
-            ClassSense is a student-built accessibility platform that makes every classroom more inclusive — competing to make a real impact.
+            ClassSense is a student-built accessibility platform giving every learner the tools they need to succeed — right in the classroom.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
             <Link href="/student">
