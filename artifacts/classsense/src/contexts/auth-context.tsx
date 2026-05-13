@@ -20,6 +20,7 @@ interface AuthContextType {
   preview: boolean;
   login: (email: string, password: string) => { success: boolean; error?: string };
   signup: (data: SignupData) => { success: boolean; error?: string };
+  updateProfile: (updates: Partial<Pick<User, "firstName" | "lastName" | "phone" | "school">>) => { success: boolean };
   logout: () => void;
   enterPreview: () => void;
 }
@@ -99,6 +100,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { success: true };
   }, []);
 
+  const updateProfile = useCallback((updates: Partial<Pick<User, "firstName" | "lastName" | "phone" | "school">>) => {
+    if (!user) return { success: false };
+    const users = loadUsers();
+    const idx = users.findIndex(u => u.id === user.id);
+    if (idx === -1) return { success: false };
+    const updated: StoredUser = {
+      ...users[idx],
+      ...updates,
+      name: `${updates.firstName ?? user.firstName} ${updates.lastName ?? user.lastName}`.trim(),
+    };
+    users[idx] = updated;
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    const { password: _, ...u } = updated;
+    setUser(u);
+    persistSession({ user: u, preview: false });
+    return { success: true };
+  }, [user]);
+
   const logout = useCallback(() => {
     setUser(null);
     setPreview(false);
@@ -112,7 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, preview, login, signup, logout, enterPreview }}>
+    <AuthContext.Provider value={{ user, preview, login, signup, updateProfile, logout, enterPreview }}>
       {children}
     </AuthContext.Provider>
   );

@@ -46,7 +46,11 @@ const STUDENT_SIGNALS: { type: SignalType; label: string }[] = [
 
 export default function StudentView() {
   const { user } = useAuth();
-  const [activeTool, setActiveTool] = useState<ToolId>("hearing");
+  const [activeTool, setActiveTool] = useState<ToolId>(() => {
+    const saved = localStorage.getItem("classsense-pref-default-tool") as ToolId | "none" | null;
+    if (saved && saved !== "none" && (saved === "hearing" || saved === "vision" || saved === "cognitive")) return saved;
+    return "hearing";
+  });
   const [lastSignal, setLastSignal] = useState<SignalType | null>(null);
   const sigTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
