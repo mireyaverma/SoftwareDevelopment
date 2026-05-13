@@ -1,147 +1,434 @@
+import { useState, useEffect } from "react";
 import { Link } from "wouter";
-import { Mic, Eye, Brain, HomeIcon, Settings, Info } from "lucide-react";
+import {
+  Mic, Eye, Brain, ChevronRight, Trophy, Star,
+  GraduationCap, BookOpen, Users, CalendarCheck,
+  AlertCircle, Sparkles, ArrowRight, Medal,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
+// ── Upcoming class tests ─────────────────────────────────────────────────
+const UPCOMING_TESTS = [
+  { subject: "Advanced Physics",       type: "Unit Test",   date: new Date(2026, 4, 15), color: "text-blue-400",   bg: "bg-blue-500/10 border-blue-500/20",   icon: "⚡" },
+  { subject: "AP Biology",             type: "Lab Practical",date: new Date(2026, 4, 19), color: "text-green-400",  bg: "bg-green-500/10 border-green-500/20",  icon: "🧬" },
+  { subject: "English Literature",     type: "Essay Exam",   date: new Date(2026, 4, 21), color: "text-purple-400", bg: "bg-purple-500/10 border-purple-500/20", icon: "📝" },
+  { subject: "AP Chemistry",           type: "Midterm",      date: new Date(2026, 4, 22), color: "text-orange-400", bg: "bg-orange-500/10 border-orange-500/20", icon: "🧪" },
+  { subject: "Statistics",             type: "Final Exam",   date: new Date(2026, 4, 30), color: "text-red-400",    bg: "bg-red-500/10 border-red-500/20",      icon: "📊" },
+];
+
+function daysUntil(d: Date) {
+  const diff = d.getTime() - Date.now();
+  return Math.ceil(diff / (1000 * 60 * 60 * 24));
+}
+
+function formatDate(d: Date) {
+  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+
+// ── Contests ─────────────────────────────────────────────────────────────
+const CONTESTS = [
+  {
+    name: "TSA Software Development",
+    level: "National",
+    date: "June 2026",
+    status: "upcoming",
+    statusColor: "bg-blue-500/15 text-blue-400 border-blue-500/30",
+    desc: "Technology Student Association national championship in software development.",
+  },
+  {
+    name: "State STEM Challenge",
+    level: "State",
+    date: "April 2026",
+    status: "recent",
+    statusColor: "bg-green-500/15 text-green-400 border-green-500/30",
+    desc: "Statewide competition focusing on applied science and technology solutions.",
+  },
+  {
+    name: "HOSA Future Health Professionals",
+    level: "Regional",
+    date: "March 2026",
+    status: "recent",
+    statusColor: "bg-green-500/15 text-green-400 border-green-500/30",
+    desc: "Healthcare and science innovation contest for high school students.",
+  },
+];
+
+// ── Hero slideshow ────────────────────────────────────────────────────────
+const HERO_SLIDES = [
+  {
+    headline: "Every student deserves to learn without barriers.",
+    sub: "ClassSense removes accessibility obstacles with live captions, sign language, and real-time teacher communication.",
+    cta: "Try Student View",
+    href: "/student",
+    accent: "blue",
+  },
+  {
+    headline: "15% of students have a learning disability that goes unsupported.",
+    sub: "Most schools lack real-time accessibility tools in the classroom. ClassSense bridges that gap — instantly.",
+    cta: "See How It Works",
+    href: "/about",
+    accent: "teal",
+  },
+  {
+    headline: "Teachers, stay connected to every student.",
+    sub: "The live confusion meter and class discussion board keep teachers in sync with every learner in real time.",
+    cta: "Teacher Dashboard",
+    href: "/teacher",
+    accent: "indigo",
+  },
+];
+
+const ACCENT_COLORS: Record<string, { text: string; border: string; bg: string; btn: string }> = {
+  blue:  { text: "text-blue-400",  border: "border-blue-500",  bg: "bg-blue-500/10",  btn: "bg-blue-600 hover:bg-blue-700" },
+  teal:  { text: "text-teal-400",  border: "border-teal-500",  bg: "bg-teal-500/10",  btn: "bg-teal-600 hover:bg-teal-700" },
+  indigo:{ text: "text-indigo-400",border: "border-indigo-500",bg: "bg-indigo-500/10",btn: "bg-indigo-600 hover:bg-indigo-700" },
+};
+
+function HeroSlideshow() {
+  const [idx, setIdx] = useState(0);
+  const slide  = HERO_SLIDES[idx];
+  const colors = ACCENT_COLORS[slide.accent];
+
+  useEffect(() => {
+    const t = setInterval(() => setIdx(i => (i + 1) % HERO_SLIDES.length), 6000);
+    return () => clearInterval(t);
+  }, []);
+
+  return (
+    <div className={cn("relative overflow-hidden rounded-2xl border-2 transition-colors duration-700", colors.border, colors.bg, "min-h-[240px] md:min-h-[280px] flex flex-col justify-center px-8 py-10 text-center")}>
+      {/* Background decoration */}
+      <div className="absolute inset-0 opacity-5 pointer-events-none select-none flex items-center justify-center">
+        <span className="text-[18rem] font-black">CS</span>
+      </div>
+
+      <div className="relative z-10 space-y-4 max-w-3xl mx-auto animate-in fade-in duration-500" key={idx}>
+        <p className="text-2xl md:text-3xl font-bold leading-snug">{slide.headline}</p>
+        <p className="text-muted-foreground text-base md:text-lg max-w-2xl mx-auto">{slide.sub}</p>
+        <Link href={slide.href}>
+          <Button className={cn("gap-2 mt-2 text-white font-semibold", colors.btn)}>
+            {slide.cta} <ArrowRight className="h-4 w-4" />
+          </Button>
+        </Link>
+      </div>
+
+      {/* Dots */}
+      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
+        {HERO_SLIDES.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => setIdx(i)}
+            className={cn("h-2 rounded-full transition-all duration-300", i === idx ? cn("w-6", colors.btn) : "w-2 bg-muted-foreground/30")}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ── Main ─────────────────────────────────────────────────────────────────
 export default function Home() {
   return (
     <div className="w-full">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden py-20 lg:py-32 bg-gradient-to-b from-primary/5 via-background to-background">
-        <div className="container mx-auto px-4 text-center max-w-4xl relative z-10">
-          <h1 className="text-5xl md:text-6xl font-extrabold tracking-tight mb-6" data-testid="hero-title">
-            Accessible Learning for <span className="text-primary">Every Student</span>
-          </h1>
-          <p className="text-xl text-muted-foreground mb-10 max-w-2xl mx-auto" data-testid="hero-subtitle">
-            ClassSense helps students with hearing, vision, and learning disabilities succeed in every classroom — no student left behind.
+
+      {/* ── 1. Hero Header (NorthSouth style: big title left, desc right) ── */}
+      <section className="border-b bg-background">
+        <div className="container mx-auto px-4 sm:px-6 max-w-6xl pt-10 pb-6">
+          <div className="flex flex-col md:flex-row md:items-start md:gap-10 mb-8">
+            {/* Left: headline */}
+            <div className="flex-1">
+              <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight leading-tight">
+                <span className="text-primary italic">Welcome to</span>{" "}
+                ClassSense
+              </h1>
+              <p className="text-muted-foreground mt-2 text-base md:text-lg max-w-xs md:max-w-none">
+                Accessibility-first classroom technology for every learner.
+              </p>
+            </div>
+            {/* Right: tagline */}
+            <div className="mt-4 md:mt-0 md:max-w-sm flex-1">
+              <p className="text-foreground text-base md:text-lg leading-relaxed">
+                Millions of students with hearing, vision, and cognitive differences sit in classrooms without proper support. ClassSense changes that — giving every student the tools they need, right where they are.
+              </p>
+              <div className="flex gap-3 mt-4">
+                <Link href="/student">
+                  <Button className="gap-2" data-testid="button-get-started">
+                    Student View <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+                <Link href="/teacher">
+                  <Button variant="outline" className="gap-2" data-testid="button-learn-more">
+                    Teacher View
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {/* Hero slideshow carousel */}
+          <HeroSlideshow />
+        </div>
+      </section>
+
+      {/* ── 2. Problem strip ─────────────────────────────────────────── */}
+      <section className="border-b bg-muted/20">
+        <div className="container mx-auto px-4 sm:px-6 max-w-6xl py-6">
+          <div className="flex flex-wrap gap-6 md:gap-0 md:divide-x md:divide-border justify-around text-center">
+            {[
+              { stat: "1 in 5",  label: "students has a learning disability", icon: "🎓" },
+              { stat: "70%",     label: "lack real-time classroom support",   icon: "📉" },
+              { stat: "3 Tools", label: "hearing · vision · cognitive",       icon: "🛠️" },
+              { stat: "Live",    label: "real-time teacher communication",    icon: "📡" },
+            ].map(item => (
+              <div key={item.stat} className="flex-1 min-w-[140px] space-y-1 px-4">
+                <div className="text-xl mb-1">{item.icon}</div>
+                <p className="text-2xl font-extrabold text-foreground">{item.stat}</p>
+                <p className="text-xs text-muted-foreground uppercase tracking-wide font-semibold">{item.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── 3. Upcoming Class Tests ──────────────────────────────────── */}
+      <section className="py-10 border-b">
+        <div className="container mx-auto px-4 sm:px-6 max-w-6xl">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <CalendarCheck className="h-5 w-5 text-primary" />
+              <h2 className="text-xl font-bold">Upcoming Class Tests</h2>
+            </div>
+            <Link href="/student">
+              <Button variant="ghost" size="sm" className="gap-1.5 text-xs text-muted-foreground">
+                Open Student View <ChevronRight className="h-3.5 w-3.5" />
+              </Button>
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            {UPCOMING_TESTS.map((test, i) => {
+              const days = daysUntil(test.date);
+              const urgent = days <= 3;
+              return (
+                <div key={i} className={cn("rounded-xl border p-4 flex flex-col gap-2 transition-all hover:scale-[1.02]", test.bg)}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xl">{test.icon}</span>
+                    {urgent && (
+                      <Badge className="text-[10px] px-1.5 py-0 bg-red-500/15 text-red-400 border-red-500/30 gap-1">
+                        <AlertCircle className="h-2.5 w-2.5" />Soon
+                      </Badge>
+                    )}
+                  </div>
+                  <div>
+                    <p className={cn("font-bold text-sm leading-tight", test.color)}>{test.subject}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{test.type}</p>
+                  </div>
+                  <div className="mt-auto pt-2 border-t border-border/30">
+                    <p className="text-xs font-semibold text-foreground">{formatDate(test.date)}</p>
+                    <p className={cn("text-xs font-bold", urgent ? "text-red-400" : "text-muted-foreground")}>
+                      {days === 0 ? "Today!" : days === 1 ? "Tomorrow" : `In ${days} days`}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted-foreground mt-3 flex items-center gap-1.5">
+            <Sparkles className="h-3 w-3" />
+            Use ClassSense's Hearing Support during class to automatically flag test dates mentioned by your teacher.
           </p>
-          <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
-            <Link href="/hearing">
-              <Button size="lg" className="w-full sm:w-auto text-lg px-8 py-6 h-auto" data-testid="button-get-started">
-                Get Started
-              </Button>
-            </Link>
-            <Button size="lg" variant="outline" className="w-full sm:w-auto text-lg px-8 py-6 h-auto" onClick={() => document.getElementById("features")?.scrollIntoView({ behavior: "smooth" })} data-testid="button-learn-more">
-              Learn More
-            </Button>
-          </div>
         </div>
       </section>
 
-      {/* Stats/Mission Strip */}
-      <section className="border-y bg-muted/30">
-        <div className="container mx-auto px-4 py-8">
-          <div className="flex flex-wrap justify-center gap-8 md:gap-16 text-center">
-            <div className="space-y-1">
-              <h3 className="text-3xl font-bold text-foreground">3</h3>
-              <p className="text-sm text-muted-foreground uppercase tracking-wider font-semibold">Accessibility Modes</p>
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-3xl font-bold text-foreground">Live</h3>
-              <p className="text-sm text-muted-foreground uppercase tracking-wider font-semibold">Real-time Captions</p>
-            </div>
-            <div className="space-y-1">
-              <h3 className="text-3xl font-bold text-foreground">100%</h3>
-              <p className="text-sm text-muted-foreground uppercase tracking-wider font-semibold">No Account Required</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Feature Cards Section */}
-      <section id="features" className="py-20">
-        <div className="container mx-auto px-4 max-w-6xl">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold mb-4">Core Accessibility Tools</h2>
-            <p className="text-muted-foreground text-lg max-w-2xl mx-auto">Purpose-built interfaces designed to reduce cognitive load and provide essential accommodations.</p>
+      {/* ── 4. Feature Cards (NorthSouth 4-column style) ─────────────── */}
+      <section className="py-14">
+        <div className="container mx-auto px-4 sm:px-6 max-w-6xl">
+          <div className="text-center mb-10">
+            <h2 className="text-2xl md:text-3xl font-bold mb-2">What ClassSense Offers</h2>
+            <p className="text-muted-foreground">Everything students and teachers need, built into one platform.</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="glow-card bg-card rounded-2xl p-6 md:p-8 flex flex-col h-full border">
-              <div className="h-12 w-12 rounded-xl bg-blue-500/10 flex items-center justify-center mb-6">
-                <Mic className="h-6 w-6 text-blue-500" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+
+            {/* Card 1: Student Tools (Learning Journey) */}
+            <div className="border border-border rounded-2xl bg-card p-6 flex flex-col gap-4 hover:shadow-lg hover:border-blue-500/40 transition-all group">
+              <div className="flex flex-col items-center text-center gap-3">
+                <div className="text-4xl group-hover:scale-110 transition-transform">🎧</div>
+                <h3 className="text-lg font-bold text-blue-400">Student Tools</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Hearing, vision, and cognitive support tools — all on one screen. Live captions, ASL fingerspelling, reading rulers, and focus timers built for real classroom use.
+                </p>
               </div>
-              <h3 className="text-xl font-bold mb-3">Hearing Support</h3>
-              <p className="text-muted-foreground mb-6 flex-1">Live speech-to-text captions with keyword highlighting and transcript saving.</p>
-              <Link href="/hearing">
-                <span className="text-primary font-medium flex items-center hover:underline cursor-pointer group" data-testid="link-hearing">
-                  Go to Tool <span className="ml-1 transition-transform group-hover:translate-x-1">→</span>
-                </span>
+              <div className="mt-auto space-y-1.5">
+                {["Live speech captions", "ASL sign language", "Reading ruler", "Focus timer"].map(f => (
+                  <div key={f} className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <div className="h-1.5 w-1.5 rounded-full bg-blue-500 shrink-0" />{f}
+                  </div>
+                ))}
+              </div>
+              <Link href="/student">
+                <Button size="sm" variant="ghost" className="w-full gap-1.5 text-blue-400 hover:bg-blue-500/10 mt-2">
+                  Go to Student View <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
               </Link>
             </div>
 
-            <div className="glow-card bg-card rounded-2xl p-6 md:p-8 flex flex-col h-full border">
-              <div className="h-12 w-12 rounded-xl bg-amber-500/10 flex items-center justify-center mb-6">
-                <Eye className="h-6 w-6 text-amber-500" />
+            {/* Card 2: Contests */}
+            <div className="border border-border rounded-2xl bg-card p-6 flex flex-col gap-4 hover:shadow-lg hover:border-amber-500/40 transition-all group">
+              <div className="flex flex-col items-center text-center gap-3">
+                <div className="text-4xl group-hover:scale-110 transition-transform">🏆</div>
+                <h3 className="text-lg font-bold text-amber-400">Contests</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  ClassSense was built for the TSA Software Development competition. We compete in educational technology contests to solve real-world accessibility problems.
+                </p>
               </div>
-              <h3 className="text-xl font-bold mb-3">Vision Support</h3>
-              <p className="text-muted-foreground mb-6 flex-1">Image description, OCR text reading, text-to-speech, and contrast controls.</p>
-              <Link href="/vision">
-                <span className="text-primary font-medium flex items-center hover:underline cursor-pointer group" data-testid="link-vision">
-                  Go to Tool <span className="ml-1 transition-transform group-hover:translate-x-1">→</span>
-                </span>
+              <div className="space-y-2">
+                {CONTESTS.map(c => (
+                  <div key={c.name} className="flex items-start gap-2 text-xs">
+                    <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0 shrink-0 mt-0.5", c.statusColor)}>
+                      {c.level}
+                    </Badge>
+                    <span className="text-muted-foreground leading-tight">{c.name} — {c.date}</span>
+                  </div>
+                ))}
+              </div>
+              <Link href="/about">
+                <Button size="sm" variant="ghost" className="w-full gap-1.5 text-amber-400 hover:bg-amber-500/10 mt-auto">
+                  Learn More <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
               </Link>
             </div>
 
-            <div className="glow-card bg-card rounded-2xl p-6 md:p-8 flex flex-col h-full border">
-              <div className="h-12 w-12 rounded-xl bg-green-500/10 flex items-center justify-center mb-6">
-                <Brain className="h-6 w-6 text-green-500" />
+            {/* Card 3: Prizes & Prep (Contest Prep) */}
+            <div className="border border-border rounded-2xl bg-card p-6 flex flex-col gap-4 hover:shadow-lg hover:border-green-500/40 transition-all group">
+              <div className="flex flex-col items-center text-center gap-3">
+                <div className="text-4xl group-hover:scale-110 transition-transform">🥇</div>
+                <h3 className="text-lg font-bold text-green-400">Prizes & Prep</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Top placements in TSA Software Development come with scholarships and recognition. Our tool helps us earn those prizes by solving a problem that matters.
+                </p>
               </div>
-              <h3 className="text-xl font-bold mb-3">Cognitive Support</h3>
-              <p className="text-muted-foreground mb-6 flex-1">Distraction-free focus mode, simplified summaries, and study timers.</p>
-              <Link href="/cognitive">
-                <span className="text-primary font-medium flex items-center hover:underline cursor-pointer group" data-testid="link-cognitive">
-                  Go to Tool <span className="ml-1 transition-transform group-hover:translate-x-1">→</span>
-                </span>
+              <div className="space-y-2">
+                {[
+                  { place: "1st Place", award: "$2,000 Scholarship", icon: "🥇" },
+                  { place: "2nd Place", award: "$1,000 Scholarship", icon: "🥈" },
+                  { place: "3rd Place", award: "$500 Scholarship",   icon: "🥉" },
+                  { place: "All Finalists", award: "National Recognition", icon: "⭐" },
+                ].map(p => (
+                  <div key={p.place} className="flex items-center justify-between text-xs bg-muted/30 rounded-lg px-2.5 py-1.5 border border-border/40">
+                    <span className="flex items-center gap-1.5">
+                      <span>{p.icon}</span>
+                      <span className="font-semibold text-foreground">{p.place}</span>
+                    </span>
+                    <span className="text-muted-foreground">{p.award}</span>
+                  </div>
+                ))}
+              </div>
+              <Link href="/about">
+                <Button size="sm" variant="ghost" className="w-full gap-1.5 text-green-400 hover:bg-green-500/10 mt-auto">
+                  Our Mission <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </Link>
+            </div>
+
+            {/* Card 4: Teacher Dashboard (replaces Webinars & Workshops) */}
+            <div className="border border-border rounded-2xl bg-card p-6 flex flex-col gap-4 hover:shadow-lg hover:border-indigo-500/40 transition-all group">
+              <div className="flex flex-col items-center text-center gap-3">
+                <div className="text-4xl group-hover:scale-110 transition-transform">📡</div>
+                <h3 className="text-lg font-bold text-indigo-400">Teacher Dashboard</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Teachers get a live confusion meter, signal feed, and class discussion board. Know when students are lost — before anyone falls behind.
+                </p>
+              </div>
+              <div className="mt-auto space-y-1.5">
+                {["Live confusion meter", "Per-signal breakdown", "Class discussion board", "Student question flags"].map(f => (
+                  <div key={f} className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <div className="h-1.5 w-1.5 rounded-full bg-indigo-500 shrink-0" />{f}
+                  </div>
+                ))}
+              </div>
+              <Link href="/teacher">
+                <Button size="sm" variant="ghost" className="w-full gap-1.5 text-indigo-400 hover:bg-indigo-500/10 mt-2">
+                  Open Dashboard <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
               </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Quick Access Section */}
-      <section className="py-12 bg-muted/20 border-t">
-        <div className="container mx-auto px-4 max-w-4xl text-center">
-          <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-8">Quick Navigation</h3>
-          <div className="flex flex-wrap justify-center gap-4 md:gap-8">
-            <Link href="/">
-              <Button variant="ghost" className="flex flex-col items-center gap-2 h-auto py-4 px-6 hover:bg-background" data-testid="quick-home">
-                <HomeIcon className="h-6 w-6" />
-                <span>Home</span>
+      {/* ── 5. Problem / Mission statement ───────────────────────────── */}
+      <section className="py-12 border-t bg-muted/20">
+        <div className="container mx-auto px-4 sm:px-6 max-w-6xl">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+            <div className="space-y-4">
+              <Badge className="bg-red-500/10 text-red-400 border-red-500/20 text-xs">The Problem We Solve</Badge>
+              <h2 className="text-2xl md:text-3xl font-bold leading-tight">
+                Classrooms weren't built for <span className="text-primary">every student.</span>
+              </h2>
+              <p className="text-muted-foreground leading-relaxed">
+                Students with hearing loss, visual impairments, dyslexia, ADHD, and other learning differences often receive little to no real-time classroom support. They fall behind — not because of ability, but because of access.
+              </p>
+              <p className="text-muted-foreground leading-relaxed">
+                ClassSense provides instant accessibility tools that work in any classroom, on any device, with no setup required. Students get what they need. Teachers stay informed. No student is left behind.
+              </p>
+              <Link href="/about">
+                <Button variant="outline" className="gap-2 mt-2">
+                  Read Our Mission <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              {[
+                { icon: <Mic className="h-5 w-5" />, title: "Hearing Support", desc: "Live captions + ASL fingerspelling synced to every word", color: "text-blue-400", bg: "bg-blue-500/8 border-blue-500/20" },
+                { icon: <Eye className="h-5 w-5" />, title: "Vision Support",  desc: "Text-to-speech, dyslexia font, reading ruler, color filters", color: "text-purple-400", bg: "bg-purple-500/8 border-purple-500/20" },
+                { icon: <Brain className="h-5 w-5" />, title: "Cognitive Support", desc: "Focus timer, Pomodoro, simplified note-taking", color: "text-green-400", bg: "bg-green-500/8 border-green-500/20" },
+                { icon: <Users className="h-5 w-5" />, title: "Class Discussion", desc: "Students ask questions, teachers respond in real-time", color: "text-indigo-400", bg: "bg-indigo-500/8 border-indigo-500/20" },
+              ].map(card => (
+                <div key={card.title} className={cn("rounded-xl border p-4 space-y-2", card.bg)}>
+                  <div className={cn("p-2 rounded-lg w-fit bg-background/50", card.color)}>{card.icon}</div>
+                  <p className={cn("font-semibold text-sm", card.color)}>{card.title}</p>
+                  <p className="text-xs text-muted-foreground leading-snug">{card.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 6. CTA Footer Banner ─────────────────────────────────────── */}
+      <section className="py-14 border-t bg-gradient-to-br from-primary/5 via-background to-indigo-500/5">
+        <div className="container mx-auto px-4 sm:px-6 max-w-3xl text-center space-y-5">
+          <div className="flex justify-center">
+            <Medal className="h-10 w-10 text-amber-400" />
+          </div>
+          <h2 className="text-3xl font-extrabold">
+            Built for the <span className="text-primary">TSA Software Development</span> competition
+          </h2>
+          <p className="text-muted-foreground text-lg max-w-xl mx-auto">
+            ClassSense is a student-built accessibility platform that makes every classroom more inclusive — competing to make a real impact.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+            <Link href="/student">
+              <Button size="lg" className="gap-2 w-full sm:w-auto">
+                <BookOpen className="h-5 w-5" />Try Student View
               </Button>
             </Link>
-            <Link href="/hearing">
-              <Button variant="ghost" className="flex flex-col items-center gap-2 h-auto py-4 px-6 hover:bg-background text-blue-500 hover:text-blue-600" data-testid="quick-hearing">
-                <Mic className="h-6 w-6" />
-                <span>Hearing</span>
+            <Link href="/teacher">
+              <Button size="lg" variant="outline" className="gap-2 w-full sm:w-auto">
+                <GraduationCap className="h-5 w-5" />Teacher Dashboard
               </Button>
             </Link>
-            <Link href="/vision">
-              <Button variant="ghost" className="flex flex-col items-center gap-2 h-auto py-4 px-6 hover:bg-background text-amber-500 hover:text-amber-600" data-testid="quick-vision">
-                <Eye className="h-6 w-6" />
-                <span>Vision</span>
-              </Button>
-            </Link>
-            <Link href="/cognitive">
-              <Button variant="ghost" className="flex flex-col items-center gap-2 h-auto py-4 px-6 hover:bg-background text-green-500 hover:text-green-600" data-testid="quick-cognitive">
-                <Brain className="h-6 w-6" />
-                <span>Cognitive</span>
-              </Button>
-            </Link>
-            <Link href="/settings">
-              <Button variant="ghost" className="flex flex-col items-center gap-2 h-auto py-4 px-6 hover:bg-background" data-testid="quick-settings">
-                <Settings className="h-6 w-6" />
-                <span>Settings</span>
-              </Button>
-            </Link>
-            <Link href="/about">
-              <Button variant="ghost" className="flex flex-col items-center gap-2 h-auto py-4 px-6 hover:bg-background" data-testid="quick-about">
-                <Info className="h-6 w-6" />
-                <span>About</span>
+            <Link href="/preview">
+              <Button size="lg" variant="ghost" className="gap-2 w-full sm:w-auto text-amber-400 hover:bg-amber-500/10">
+                <Star className="h-5 w-5" />Live Preview
               </Button>
             </Link>
           </div>
         </div>
       </section>
+
     </div>
   );
 }
