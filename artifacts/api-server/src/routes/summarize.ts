@@ -3,7 +3,7 @@ import { openai } from "@workspace/integrations-openai-ai-server";
 
 const router = Router();
 
-router.post("/api/summarize", async (req, res) => {
+router.post("/summarize", async (req, res) => {
   const { transcript } = req.body as { transcript?: string };
 
   if (!transcript || typeof transcript !== "string" || transcript.trim().length < 20) {
