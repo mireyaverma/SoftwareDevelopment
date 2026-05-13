@@ -1,0 +1,97 @@
+1. Smart “Classroom Mode”
+
+Right now it looks like it helps with hearing/vision accessibility. A cool next step would be context awareness:
+
+Detect when a teacher says:
+“This will be on the test”
+“Important”
+“Homework”
+“Quiz Friday”
+Automatically create:
+highlighted notes
+study cards
+reminders
+summaries
+
+That makes it feel more like a real AI learning assistant instead of only transcription.
+
+Apps focused on accessibility and note-taking are starting to move toward AI summaries and key points.
+
+2. Gesture / Sign Language Features
+
+Your hand gesture idea is actually one of the best ways to stand out.
+
+You could add:
+
+simple ASL letter recognition
+gesture shortcuts:
+thumbs up = “understood”
+hand raise = ask question
+peace sign = repeat/slower
+camera-based classroom commands
+
+Even if it’s basic, judges LOVE seeing computer vision because it feels advanced.
+
+A realistic/simple version:
+
+use MediaPipe Hands or TensorFlow.js
+only detect 3–5 gestures
+connect them to accessibility actions
+
+That’s enough to make the project feel much more sophisticated.
+
+3. “Focus Assistance” Mode
+
+This would stand out because it helps more than one disability group.
+
+Examples:
+
+dyslexia-friendly font toggle
+reading ruler/highlight line
+color contrast themes
+simplified mode for ADHD/autism
+adjustable text spacing
+playback speed controls
+
+Accessibility judges usually like projects that support multiple learning needs.
+
+4. Real-Time Teacher Dashboard
+
+This could be HUGE.
+
+Imagine:
+
+students press:
+confused
+slower please
+repeat
+teacher sees a live confusion meter
+
+Something similar is actually being researched for classrooms using haptics/live feedback.
+
+That makes your project feel like a complete classroom ecosystem.
+
+5. AI Study Tools
+
+You already have notes/transcription. Add:
+
+“Generate Quiz”
+“Explain Simpler”
+“Translate Notes”
+“Create Flashcards”
+“Summarize this lesson in 5 bullets”
+
+This is one of the easiest ways to make the project feel polished.
+
+6. Accessibility Details Judges Notice
+
+Small things make projects feel professional:
+
+keyboard navigation
+screen reader labels
+animations that can be disabled
+larger click targets
+dark/light mode
+adjustable caption size
+offline mode
+save/export notes as PDF
