@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-const KEYWORDS = ["homework", "test", "quiz", "due", "important", "assignment", "exam", "deadline", "project", "review"];
+const KEYWORDS = ["homework", "test", "quiz", "due", "important", "assignment", "exam", "deadline", "project", "review", "remember", "note", "key", "critical", "essential", "must", "will be", "chapter", "read", "study"];
 
 type TaskTag = "homework" | "test" | "project" | "other";
 interface Task {
@@ -64,11 +64,19 @@ export default function CognitiveSupport() {
 
   const extractKeyPoints = () => {
     if (!lectureText.trim()) return;
-    const sentences = lectureText.match(/[^.!?]+[.!?]+/g) ?? [lectureText];
-    const points = sentences
-      .filter(s => KEYWORDS.some(k => s.toLowerCase().includes(k)))
-      .map(s => s.trim());
-    setKeyPoints(points);
+    // Split by sentence-ending punctuation OR newlines
+    const raw = lectureText
+      .split(/(?<=[.!?])\s+|\n+/)
+      .map(s => s.trim())
+      .filter(s => s.length > 15);
+
+    // Keyword sentences get priority; any remaining substantive sentences fill in
+    const keyword = raw.filter(s => KEYWORDS.some(k => s.toLowerCase().includes(k)));
+    const rest    = raw.filter(s => !KEYWORDS.some(k => s.toLowerCase().includes(k)));
+
+    // Return keyword matches first, then up to 6 more sentences for context
+    const points = [...keyword, ...rest].slice(0, Math.max(keyword.length, 6));
+    setKeyPoints(points.length ? points : raw.slice(0, 6));
   };
 
   return (
@@ -268,7 +276,7 @@ export default function CognitiveSupport() {
                   Extract
                 </Button>
               </CardTitle>
-              <CardDescription>Finds sentences with homework, tests, deadlines</CardDescription>
+              <CardDescription>Pulls the most important sentences from your notes</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="bg-muted/30 rounded-lg p-4 min-h-[150px] border">
