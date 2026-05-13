@@ -61,23 +61,36 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+// ── Role guard — logged-in users can't access the other role's view ────────
+function RoleGuard({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const [location] = useLocation();
+  if (user?.role === "student" && location === "/teacher") return <Redirect to="/student" />;
+  if (user?.role === "teacher" && (location === "/student" || location === "/hearing" || location === "/vision" || location === "/cognitive")) {
+    return <Redirect to="/teacher" />;
+  }
+  return <>{children}</>;
+}
+
 // ── Router ────────────────────────────────────────────────────────────────
 function Router() {
   return (
     <AuthGuard>
-      <Switch>
-        <Route path="/"          component={Home} />
-        <Route path="/login"     component={LoginPage} />
-        <Route path="/preview"   component={PreviewPage} />
-        <Route path="/student"   component={StudentView} />
-        <Route path="/hearing"   component={HearingSupport} />
-        <Route path="/vision"    component={VisionSupport} />
-        <Route path="/cognitive" component={CognitiveSupport} />
-        <Route path="/settings"  component={Settings} />
-        <Route path="/about"     component={About} />
-        <Route path="/teacher"   component={TeacherDashboard} />
-        <Route component={NotFound} />
-      </Switch>
+      <RoleGuard>
+        <Switch>
+          <Route path="/"          component={Home} />
+          <Route path="/login"     component={LoginPage} />
+          <Route path="/preview"   component={PreviewPage} />
+          <Route path="/student"   component={StudentView} />
+          <Route path="/hearing"   component={HearingSupport} />
+          <Route path="/vision"    component={VisionSupport} />
+          <Route path="/cognitive" component={CognitiveSupport} />
+          <Route path="/settings"  component={Settings} />
+          <Route path="/about"     component={About} />
+          <Route path="/teacher"   component={TeacherDashboard} />
+          <Route component={NotFound} />
+        </Switch>
+      </RoleGuard>
     </AuthGuard>
   );
 }

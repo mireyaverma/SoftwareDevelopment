@@ -21,6 +21,8 @@ import { useLocation } from "wouter";
 type TabId = "accessibility" | "account";
 type DefaultTool = "hearing" | "vision" | "cognitive" | "none";
 type DefaultLanding = "/" | "/student" | "/teacher";
+type CaptionLang = "en-US" | "es-ES" | "fr-FR" | "zh-CN" | "hi-IN" | "ar-SA";
+type MeterSensitivity = "low" | "medium" | "high";
 
 // ── Accessibility profiles ─────────────────────────────────────────────────
 const PROFILES = [
@@ -89,10 +91,28 @@ const DEFAULT_TOOLS: { id: DefaultTool; label: string; desc: string; icon: React
   { id: "cognitive", label: "Cognitive Support",desc: "Open task tracker & focus mode automatically", icon: <Brain className="h-5 w-5" />,      color: "text-green-400",  border: "border-green-500",  bg: "bg-green-500/10" },
 ];
 
-const DEFAULT_LANDINGS: { id: DefaultLanding; label: string; desc: string; icon: React.ReactNode }[] = [
-  { id: "/",        label: "Home",          desc: "Start at the ClassSense homepage",   icon: <Home className="h-4 w-4" /> },
-  { id: "/student", label: "Student View",  desc: "Jump straight to your dashboard",    icon: <HeadphonesIcon className="h-4 w-4" /> },
-  { id: "/teacher", label: "Teacher View",  desc: "Jump straight to your classroom",    icon: <GraduationCap className="h-4 w-4" /> },
+const STUDENT_LANDINGS: { id: DefaultLanding; label: string; icon: React.ReactNode }[] = [
+  { id: "/",        label: "Home",         icon: <Home className="h-4 w-4" /> },
+  { id: "/student", label: "Student View", icon: <HeadphonesIcon className="h-4 w-4" /> },
+];
+const TEACHER_LANDINGS: { id: DefaultLanding; label: string; icon: React.ReactNode }[] = [
+  { id: "/",        label: "Home",         icon: <Home className="h-4 w-4" /> },
+  { id: "/teacher", label: "Teacher View", icon: <GraduationCap className="h-4 w-4" /> },
+];
+
+const CAPTION_LANGS: { id: CaptionLang; label: string; flag: string }[] = [
+  { id: "en-US", label: "English (US)",    flag: "🇺🇸" },
+  { id: "es-ES", label: "Spanish",         flag: "🇪🇸" },
+  { id: "fr-FR", label: "French",          flag: "🇫🇷" },
+  { id: "zh-CN", label: "Mandarin",        flag: "🇨🇳" },
+  { id: "hi-IN", label: "Hindi",           flag: "🇮🇳" },
+  { id: "ar-SA", label: "Arabic",          flag: "🇸🇦" },
+];
+
+const METER_LEVELS: { id: MeterSensitivity; label: string; desc: string }[] = [
+  { id: "low",    label: "Low",    desc: "Trigger only when most students are confused" },
+  { id: "medium", label: "Medium", desc: "Balanced — recommended default" },
+  { id: "high",   label: "High",   desc: "Alert on even a few confused signals" },
 ];
 
 // ── Main component ─────────────────────────────────────────────────────────
@@ -132,6 +152,35 @@ export default function Settings() {
   );
   const [compactCards, setCompactCards] = useState(() =>
     localStorage.getItem("classsense-pref-compact") === "true"
+  );
+
+  // Student-specific prefs
+  const [captionLang, setCaptionLang] = useState<CaptionLang>(() =>
+    (localStorage.getItem("classsense-pref-caption-lang") as CaptionLang) ?? "en-US"
+  );
+  const [autoStartListening, setAutoStartListening] = useState(() =>
+    localStorage.getItem("classsense-pref-auto-listen") === "true"
+  );
+  const [signalSounds, setSignalSounds] = useState(() =>
+    localStorage.getItem("classsense-pref-signal-sounds") !== "false"
+  );
+  const [focusMode, setFocusMode] = useState(() =>
+    localStorage.getItem("classsense-pref-focus-mode") === "true"
+  );
+
+  // Teacher-specific prefs
+  const [classroomName, setClassroomName] = useState(() =>
+    localStorage.getItem("classsense-pref-classroom-name") ?? ""
+  );
+  const [classroomNameSaved, setClassroomNameSaved] = useState(false);
+  const [meterSensitivity, setMeterSensitivity] = useState<MeterSensitivity>(() =>
+    (localStorage.getItem("classsense-pref-meter-sensitivity") as MeterSensitivity) ?? "medium"
+  );
+  const [autoClearSignals, setAutoClearSignals] = useState(() =>
+    localStorage.getItem("classsense-pref-auto-clear") !== "false"
+  );
+  const [teacherSignalSounds, setTeacherSignalSounds] = useState(() =>
+    localStorage.getItem("classsense-pref-teacher-sounds") !== "false"
   );
 
   // Sync profile fields when user changes
@@ -222,7 +271,25 @@ export default function Settings() {
     document.documentElement.classList.toggle("compact-cards", val);
   };
 
+  // Student handlers
+  const handleCaptionLang = (id: CaptionLang) => { setCaptionLang(id); localStorage.setItem("classsense-pref-caption-lang", id); };
+  const handleAutoStartListening = (val: boolean) => { setAutoStartListening(val); localStorage.setItem("classsense-pref-auto-listen", val.toString()); };
+  const handleSignalSounds = (val: boolean) => { setSignalSounds(val); localStorage.setItem("classsense-pref-signal-sounds", val.toString()); };
+  const handleFocusMode = (val: boolean) => { setFocusMode(val); localStorage.setItem("classsense-pref-focus-mode", val.toString()); };
+
+  // Teacher handlers
+  const handleSaveClassroomName = () => {
+    localStorage.setItem("classsense-pref-classroom-name", classroomName.trim());
+    setClassroomNameSaved(true);
+    setTimeout(() => setClassroomNameSaved(false), 2000);
+  };
+  const handleMeterSensitivity = (id: MeterSensitivity) => { setMeterSensitivity(id); localStorage.setItem("classsense-pref-meter-sensitivity", id); };
+  const handleAutoClearSignals = (val: boolean) => { setAutoClearSignals(val); localStorage.setItem("classsense-pref-auto-clear", val.toString()); };
+  const handleTeacherSignalSounds = (val: boolean) => { setTeacherSignalSounds(val); localStorage.setItem("classsense-pref-teacher-sounds", val.toString()); };
+
   const handleLogout = () => { logout(); navigate("/login"); };
+
+  const landingOptions = user?.role === "teacher" ? TEACHER_LANDINGS : STUDENT_LANDINGS;
 
   // ── Render ─────────────────────────────────────────────────────────────
   return (
@@ -446,7 +513,7 @@ export default function Settings() {
         {activeTab === "account" && (
           <div className="space-y-8">
 
-            {/* Profile info */}
+            {/* ── Profile info ─────────────────────────────────────────── */}
             <div className="space-y-4">
               <h2 className="font-semibold text-base flex items-center gap-2">
                 <User className="h-4 w-4 text-muted-foreground" />Profile Information
@@ -465,8 +532,12 @@ export default function Settings() {
               ) : (
                 <Card>
                   <CardContent className="p-6 space-y-4">
+                    {/* Avatar + role badge */}
                     <div className="flex items-center gap-3 pb-4 border-b border-border/50">
-                      <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-lg font-bold text-primary">
+                      <div className={cn(
+                        "h-12 w-12 rounded-full flex items-center justify-center text-lg font-bold",
+                        user.role === "teacher" ? "bg-indigo-500/10 text-indigo-400" : "bg-primary/10 text-primary"
+                      )}>
                         {user.firstName[0]}{user.lastName[0]}
                       </div>
                       <div>
@@ -478,11 +549,12 @@ export default function Settings() {
                           "text-[10px] px-1.5 py-0 mt-1 h-4 border-0 font-medium",
                           user.role === "teacher" ? "text-indigo-400 bg-indigo-500/10" : "text-primary bg-primary/10"
                         )}>
-                          {user.role}
+                          {user.role === "teacher" ? "Teacher" : "Student"}
                         </Badge>
                       </div>
                     </div>
 
+                    {/* Editable fields */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
                         <Label htmlFor="firstName" className="text-xs text-muted-foreground uppercase tracking-wide">First Name</Label>
@@ -526,42 +598,7 @@ export default function Settings() {
               )}
             </div>
 
-            {/* Default tool */}
-            <div className="space-y-3">
-              <div>
-                <h2 className="font-semibold text-base flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-muted-foreground" />Default Accessibility Tool
-                </h2>
-                <p className="text-sm text-muted-foreground mt-0.5">
-                  When you open Student View, this tool will be selected automatically.
-                </p>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {DEFAULT_TOOLS.map(tool => (
-                  <button
-                    key={tool.id}
-                    onClick={() => handleDefaultTool(tool.id)}
-                    className={cn(
-                      "flex items-center gap-3 p-4 rounded-xl border-2 text-left transition-all",
-                      defaultTool === tool.id
-                        ? cn(tool.border, tool.bg, tool.color)
-                        : "border-border/50 bg-card/50 text-muted-foreground hover:bg-card hover:border-border"
-                    )}
-                  >
-                    <div className={cn("p-2 rounded-lg shrink-0", defaultTool === tool.id ? cn(tool.bg, tool.color) : "bg-muted/50")}>
-                      {tool.icon}
-                    </div>
-                    <div>
-                      <p className={cn("font-semibold text-sm", defaultTool === tool.id ? tool.color : "text-foreground")}>{tool.label}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">{tool.desc}</p>
-                    </div>
-                    {defaultTool === tool.id && <CheckCircle2 className={cn("h-4 w-4 ml-auto shrink-0", tool.color)} />}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Default landing page */}
+            {/* ── Default landing page ──────────────────────────────────── */}
             <div className="space-y-3">
               <div>
                 <h2 className="font-semibold text-base flex items-center gap-2">
@@ -570,7 +607,7 @@ export default function Settings() {
                 <p className="text-sm text-muted-foreground mt-0.5">Where ClassSense takes you after you log in.</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                {DEFAULT_LANDINGS.map(l => (
+                {landingOptions.map(l => (
                   <button
                     key={l.id}
                     onClick={() => handleDefaultLanding(l.id)}
@@ -588,34 +625,213 @@ export default function Settings() {
               </div>
             </div>
 
-            {/* App behavior preferences */}
+            {/* ── STUDENT-SPECIFIC PREFERENCES ─────────────────────────── */}
+            {(!user || user.role === "student") && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 pb-1 border-b border-border/40">
+                  <Headphones className="h-4 w-4 text-blue-400" />
+                  <h2 className="font-semibold text-base">Student Preferences</h2>
+                  <Badge className="text-[10px] px-1.5 py-0 h-4 bg-blue-500/10 text-blue-400 border-0">Student only</Badge>
+                </div>
+
+                {/* Default accessibility tool */}
+                <div className="space-y-3">
+                  <div>
+                    <p className="font-medium text-sm">Default Accessibility Tool</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">Opens automatically when you enter Student View.</p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {DEFAULT_TOOLS.map(tool => (
+                      <button
+                        key={tool.id}
+                        onClick={() => handleDefaultTool(tool.id)}
+                        className={cn(
+                          "flex items-center gap-3 p-3.5 rounded-xl border-2 text-left transition-all",
+                          defaultTool === tool.id
+                            ? cn(tool.border, tool.bg, tool.color)
+                            : "border-border/50 bg-card/50 text-muted-foreground hover:bg-card hover:border-border"
+                        )}
+                      >
+                        <div className={cn("p-2 rounded-lg shrink-0", defaultTool === tool.id ? cn(tool.bg, tool.color) : "bg-muted/50")}>
+                          {tool.icon}
+                        </div>
+                        <div className="min-w-0">
+                          <p className={cn("font-semibold text-sm", defaultTool === tool.id ? tool.color : "text-foreground")}>{tool.label}</p>
+                          <p className="text-xs text-muted-foreground mt-0.5 leading-tight">{tool.desc}</p>
+                        </div>
+                        {defaultTool === tool.id && <CheckCircle2 className={cn("h-4 w-4 ml-auto shrink-0", tool.color)} />}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Caption language */}
+                <Card>
+                  <CardContent className="p-5 space-y-3">
+                    <div>
+                      <h3 className="font-semibold">Caption Language</h3>
+                      <p className="text-sm text-muted-foreground">Default language for live speech captions.</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {CAPTION_LANGS.map(lang => (
+                        <button
+                          key={lang.id}
+                          onClick={() => handleCaptionLang(lang.id)}
+                          className={cn(
+                            "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm font-medium transition-all",
+                            captionLang === lang.id
+                              ? "border-blue-500 bg-blue-500/10 text-blue-400"
+                              : "border-border/50 text-muted-foreground hover:border-border hover:bg-muted/30"
+                          )}
+                        >
+                          <span>{lang.flag}</span>{lang.label}
+                          {captionLang === lang.id && <CheckCircle2 className="h-3 w-3 ml-0.5" />}
+                        </button>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Hearing toggles */}
+                <Card>
+                  <CardContent className="p-5 divide-y divide-border/40">
+                    <div className="flex items-center justify-between py-3 first:pt-0">
+                      <div>
+                        <h3 className="font-semibold text-sm">Auto-start Listening</h3>
+                        <p className="text-xs text-muted-foreground">Microphone activates automatically when you open Hearing Support</p>
+                      </div>
+                      <Switch checked={autoStartListening} onCheckedChange={handleAutoStartListening} />
+                    </div>
+                    <div className="flex items-center justify-between py-3">
+                      <div>
+                        <h3 className="font-semibold text-sm">Signal Feedback Sounds</h3>
+                        <p className="text-xs text-muted-foreground">Play a soft ping when your signal is sent to the teacher</p>
+                      </div>
+                      <Switch checked={signalSounds} onCheckedChange={handleSignalSounds} />
+                    </div>
+                    <div className="flex items-center justify-between py-3 last:pb-0">
+                      <div>
+                        <h3 className="font-semibold text-sm">Focus Mode by Default</h3>
+                        <p className="text-xs text-muted-foreground">Hide non-essential UI elements for a distraction-free view</p>
+                      </div>
+                      <Switch checked={focusMode} onCheckedChange={handleFocusMode} />
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
+            {/* ── TEACHER-SPECIFIC PREFERENCES ─────────────────────────── */}
+            {user?.role === "teacher" && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 pb-1 border-b border-border/40">
+                  <GraduationCap className="h-4 w-4 text-indigo-400" />
+                  <h2 className="font-semibold text-base">Teacher Preferences</h2>
+                  <Badge className="text-[10px] px-1.5 py-0 h-4 bg-indigo-500/10 text-indigo-400 border-0">Teacher only</Badge>
+                </div>
+
+                {/* Classroom display name */}
+                <Card>
+                  <CardContent className="p-5 space-y-3">
+                    <div>
+                      <h3 className="font-semibold">Classroom Display Name</h3>
+                      <p className="text-sm text-muted-foreground">Shown at the top of your teacher dashboard instead of your name.</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <School className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          value={classroomName}
+                          onChange={e => setClassroomName(e.target.value)}
+                          className="pl-9"
+                          placeholder="e.g. Ms. Johnson — Room 204"
+                          onKeyDown={e => e.key === "Enter" && handleSaveClassroomName()}
+                        />
+                      </div>
+                      <Button onClick={handleSaveClassroomName} variant="secondary" className="gap-1.5 shrink-0">
+                        {classroomNameSaved ? <CheckCircle2 className="h-4 w-4 text-green-500" /> : <Save className="h-4 w-4" />}
+                        {classroomNameSaved ? "Saved" : "Save"}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Confusion meter sensitivity */}
+                <Card>
+                  <CardContent className="p-5 space-y-3">
+                    <div>
+                      <h3 className="font-semibold">Confusion Meter Sensitivity</h3>
+                      <p className="text-sm text-muted-foreground">Controls how quickly the confusion meter rises when students send confused signals.</p>
+                    </div>
+                    <div className="flex gap-2">
+                      {METER_LEVELS.map(level => (
+                        <button
+                          key={level.id}
+                          onClick={() => handleMeterSensitivity(level.id)}
+                          className={cn(
+                            "flex-1 flex flex-col items-center gap-1 p-3 rounded-xl border-2 text-sm font-medium transition-all",
+                            meterSensitivity === level.id
+                              ? "border-indigo-500 bg-indigo-500/10 text-indigo-400"
+                              : "border-border/50 text-muted-foreground hover:border-border hover:bg-muted/20"
+                          )}
+                        >
+                          <span className="font-semibold">{level.label}</span>
+                          <span className="text-[10px] text-center leading-tight text-muted-foreground">{level.desc}</span>
+                          {meterSensitivity === level.id && <CheckCircle2 className="h-3.5 w-3.5 text-indigo-400" />}
+                        </button>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Teacher toggles */}
+                <Card>
+                  <CardContent className="p-5 divide-y divide-border/40">
+                    <div className="flex items-center justify-between py-3 first:pt-0">
+                      <div>
+                        <h3 className="font-semibold text-sm">Auto-clear Student Signals</h3>
+                        <p className="text-xs text-muted-foreground">Signals from students clear automatically after 30 seconds</p>
+                      </div>
+                      <Switch checked={autoClearSignals} onCheckedChange={handleAutoClearSignals} />
+                    </div>
+                    <div className="flex items-center justify-between py-3 last:pb-0">
+                      <div>
+                        <h3 className="font-semibold text-sm">Signal Alert Sounds</h3>
+                        <p className="text-xs text-muted-foreground">Play a sound when a student sends a signal to you</p>
+                      </div>
+                      <Switch checked={teacherSignalSounds} onCheckedChange={handleTeacherSignalSounds} />
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
+            {/* ── General app behavior ──────────────────────────────────── */}
             <div className="space-y-4">
               <h2 className="font-semibold text-base flex items-center gap-2">
                 <SettingsIcon className="h-4 w-4 text-muted-foreground" />App Behavior
               </h2>
-
               <Card>
-                <CardContent className="p-6 flex items-center justify-between">
-                  <div>
-                    <h3 className="font-semibold">Auto-open Dashboard Panel</h3>
-                    <p className="text-sm text-muted-foreground">Show calendar &amp; planner by default when you open your view</p>
+                <CardContent className="p-5 divide-y divide-border/40">
+                  <div className="flex items-center justify-between py-3 first:pt-0">
+                    <div>
+                      <h3 className="font-semibold text-sm">Auto-open Dashboard Panel</h3>
+                      <p className="text-xs text-muted-foreground">Show calendar &amp; planner by default when you open your view</p>
+                    </div>
+                    <Switch checked={autoOpenDashboard} onCheckedChange={handleAutoOpenDashboard} />
                   </div>
-                  <Switch checked={autoOpenDashboard} onCheckedChange={handleAutoOpenDashboard} />
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6 flex items-center justify-between">
-                  <div>
-                    <h3 className="font-semibold">Compact Tool Cards</h3>
-                    <p className="text-sm text-muted-foreground">Use a smaller, denser layout for tool selector cards</p>
+                  <div className="flex items-center justify-between py-3 last:pb-0">
+                    <div>
+                      <h3 className="font-semibold text-sm">Compact Tool Cards</h3>
+                      <p className="text-xs text-muted-foreground">Use a smaller, denser layout for tool selector cards</p>
+                    </div>
+                    <Switch checked={compactCards} onCheckedChange={handleCompactCards} />
                   </div>
-                  <Switch checked={compactCards} onCheckedChange={handleCompactCards} />
                 </CardContent>
               </Card>
             </div>
 
-            {/* Sign out */}
+            {/* ── Sign out ──────────────────────────────────────────────── */}
             {user && (
               <div className="pt-2 border-t border-border/50">
                 <Button variant="outline" className="gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30" onClick={handleLogout}>

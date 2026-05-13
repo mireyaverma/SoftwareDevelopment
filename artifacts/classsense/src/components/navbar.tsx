@@ -8,13 +8,19 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
 
-const NAV_LINKS = [
+const BASE_NAV = [
   { href: "/",        label: "Home" },
   { href: "/student", label: "Student View" },
   { href: "/teacher", label: "Teacher View" },
   { href: "/settings", label: "Settings" },
   { href: "/about",   label: "About" },
 ];
+
+function useNavLinks(role?: "student" | "teacher") {
+  if (role === "student") return BASE_NAV.filter(l => l.href !== "/teacher");
+  if (role === "teacher") return BASE_NAV.filter(l => l.href !== "/student");
+  return BASE_NAV;
+}
 
 function NavLink({ href, label, onClick }: { href: string; label: string; onClick?: () => void }) {
   const [isActive] = useRoute(href);
@@ -40,6 +46,7 @@ export function Navbar() {
   const { user, preview, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [, navigate] = useLocation();
+  const NAV_LINKS = useNavLinks(user?.role);
 
   const handleLogout = () => { logout(); navigate("/login"); };
 
