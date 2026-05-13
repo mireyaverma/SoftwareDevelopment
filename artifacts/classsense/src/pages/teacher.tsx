@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { Discussion } from "@/components/discussion";
 
 export type SignalType = "confused" | "slower" | "repeat" | "understood";
 
@@ -20,10 +21,10 @@ export const SIGNAL_CONFIG: Record<
   SignalType,
   { emoji: string; label: string; color: string; bg: string; barColor: string }
 > = {
-  confused:   { emoji: "😕", label: "Confused",       color: "text-red-400",    bg: "bg-red-500/10 border-red-500/25",    barColor: "bg-red-500" },
-  slower:     { emoji: "🐢", label: "Slower Please",   color: "text-yellow-400", bg: "bg-yellow-500/10 border-yellow-500/25", barColor: "bg-yellow-500" },
-  repeat:     { emoji: "🔁", label: "Repeat",          color: "text-blue-400",   bg: "bg-blue-500/10 border-blue-500/25",  barColor: "bg-blue-500" },
-  understood: { emoji: "✅", label: "Got It!",         color: "text-green-400",  bg: "bg-green-500/10 border-green-500/25", barColor: "bg-green-500" },
+  confused:   { emoji: "😕", label: "Confused",      color: "text-red-400",    bg: "bg-red-500/10 border-red-500/25",      barColor: "bg-red-500" },
+  slower:     { emoji: "🐢", label: "Slower Please",  color: "text-yellow-400", bg: "bg-yellow-500/10 border-yellow-500/25", barColor: "bg-yellow-500" },
+  repeat:     { emoji: "🔁", label: "Repeat",         color: "text-blue-400",   bg: "bg-blue-500/10 border-blue-500/25",    barColor: "bg-blue-500" },
+  understood: { emoji: "✅", label: "Got It!",        color: "text-green-400",  bg: "bg-green-500/10 border-green-500/25",  barColor: "bg-green-500" },
 };
 
 export const SIGNALS_KEY = "classsense-classroom-signals";
@@ -49,10 +50,7 @@ export default function TeacherDashboard() {
 
   const refresh = useCallback(() => {
     const fresh = loadSignals();
-    setSignals(prev => {
-      if (prev.length !== fresh.length) setPulse(true);
-      return fresh;
-    });
+    setSignals(prev => { if (prev.length !== fresh.length) setPulse(true); return fresh; });
     setLastUpdated(new Date());
   }, []);
 
@@ -67,10 +65,7 @@ export default function TeacherDashboard() {
     if (pulse) { const t = setTimeout(() => setPulse(false), 600); return () => clearTimeout(t); }
   }, [pulse]);
 
-  const clearAll = () => {
-    localStorage.setItem(SIGNALS_KEY, "[]");
-    setSignals([]);
-  };
+  const clearAll = () => { localStorage.setItem(SIGNALS_KEY, "[]"); setSignals([]); };
 
   const recent = signals.filter(s => Date.now() - s.timestamp < 5 * 60 * 1000);
   const counts = {
@@ -79,7 +74,7 @@ export default function TeacherDashboard() {
     repeat:     recent.filter(s => s.type === "repeat").length,
     understood: recent.filter(s => s.type === "understood").length,
   };
-  const total = recent.length;
+  const total    = recent.length;
   const needHelp = counts.confused + counts.slower + counts.repeat;
   const confusionPct = total > 0 ? Math.round((needHelp / total) * 100) : 0;
 
@@ -91,11 +86,11 @@ export default function TeacherDashboard() {
   const meterStatus =
     confusionPct >= 60 ? "High confusion — slow down!" :
     confusionPct >= 30 ? "Some confusion — consider pausing" :
-    total === 0 ? "Waiting for student signals" :
+    total === 0        ? "Waiting for student signals" :
     "Class is following along well";
 
-  const radius = 56;
-  const circ = 2 * Math.PI * radius;
+  const radius  = 56;
+  const circ    = 2 * Math.PI * radius;
   const helpDash = total > 0 ? (needHelp / total) * circ : 0;
 
   return (
@@ -110,7 +105,7 @@ export default function TeacherDashboard() {
             </div>
             <div>
               <h1 className="text-3xl font-bold" data-testid="page-title">Teacher Dashboard</h1>
-              <p className="text-muted-foreground text-lg">Live classroom feedback from students</p>
+              <p className="text-muted-foreground text-lg">Live signals · Discussion · Class management</p>
             </div>
           </div>
           <div className="flex gap-2 shrink-0">
@@ -120,39 +115,29 @@ export default function TeacherDashboard() {
             <Button variant="outline" size="sm" onClick={refresh} className="gap-1.5">
               <RefreshCw className="h-3.5 w-3.5" />Refresh
             </Button>
-            <Button
-              variant="outline" size="sm" onClick={clearAll}
-              className="gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10"
-            >
+            <Button variant="outline" size="sm" onClick={clearAll}
+              className="gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10">
               <Trash2 className="h-3.5 w-3.5" />Clear
             </Button>
           </div>
         </div>
 
-        {/* Meter + Breakdown */}
+        {/* ── Confusion Meter + Signal Breakdown ─────────────────── */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Confusion Meter */}
           <Card className="md:col-span-1 border-indigo-500/20 bg-card/80 backdrop-blur">
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-base">
-                <Gauge className="h-4 w-4 text-indigo-400" />
-                Confusion Meter
+                <Gauge className="h-4 w-4 text-indigo-400" />Confusion Meter
               </CardTitle>
               <CardDescription>Last 5 min · {total} signal{total !== 1 ? "s" : ""}</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col items-center pb-4">
               <div className="relative w-36 h-36 flex items-center justify-center">
                 <svg className="w-full h-full -rotate-90" viewBox="0 0 140 140">
-                  <circle cx="70" cy="70" r={radius} stroke="currentColor" strokeWidth="12"
-                    fill="transparent" className="text-muted/30" />
-                  <circle
-                    cx="70" cy="70" r={radius} stroke="currentColor" strokeWidth="12"
-                    fill="transparent" className={meterColor}
-                    strokeDasharray={circ}
-                    strokeDashoffset={circ - helpDash}
-                    strokeLinecap="round"
-                    style={{ transition: "stroke-dashoffset 0.8s ease" }}
-                  />
+                  <circle cx="70" cy="70" r={radius} stroke="currentColor" strokeWidth="12" fill="transparent" className="text-muted/30" />
+                  <circle cx="70" cy="70" r={radius} stroke="currentColor" strokeWidth="12" fill="transparent"
+                    className={meterColor} strokeDasharray={circ} strokeDashoffset={circ - helpDash}
+                    strokeLinecap="round" style={{ transition: "stroke-dashoffset 0.8s ease" }} />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <span className={cn("text-4xl font-bold tabular-nums", meterColor)}>{confusionPct}%</span>
@@ -166,12 +151,10 @@ export default function TeacherDashboard() {
             </CardContent>
           </Card>
 
-          {/* Signal Breakdown */}
           <Card className="md:col-span-2 border-indigo-500/20 bg-card/80 backdrop-blur">
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-base">
-                <TrendingUp className="h-4 w-4 text-indigo-400" />
-                Signal Breakdown
+                <TrendingUp className="h-4 w-4 text-indigo-400" />Signal Breakdown
               </CardTitle>
               <CardDescription>Aggregated from all students in the last 5 minutes</CardDescription>
             </CardHeader>
@@ -191,10 +174,8 @@ export default function TeacherDashboard() {
                         <span className={cn("text-2xl font-bold tabular-nums", cfg.color)}>{count}</span>
                       </div>
                       <div className="h-1.5 bg-black/20 rounded-full overflow-hidden">
-                        <div
-                          className={cn("h-full rounded-full transition-all duration-700", cfg.barColor)}
-                          style={{ width: `${pct}%` }}
-                        />
+                        <div className={cn("h-full rounded-full transition-all duration-700", cfg.barColor)}
+                          style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   );
@@ -204,17 +185,14 @@ export default function TeacherDashboard() {
           </Card>
         </div>
 
-        {/* Signal Feed */}
+        {/* ── Live Signal Feed ────────────────────────────────────── */}
         <Card className="border-indigo-500/20 bg-card/80 backdrop-blur">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2 text-base">
-                <Users className="h-4 w-4 text-indigo-400" />
-                Live Signal Feed
+                <Users className="h-4 w-4 text-indigo-400" />Live Signal Feed
               </CardTitle>
-              <span className="text-xs text-muted-foreground">
-                Updated {lastUpdated.toLocaleTimeString()}
-              </span>
+              <span className="text-xs text-muted-foreground">Updated {lastUpdated.toLocaleTimeString()}</span>
             </div>
           </CardHeader>
           <CardContent>
@@ -223,21 +201,16 @@ export default function TeacherDashboard() {
                 <CheckCircle2 className="h-8 w-8 opacity-20" />
                 <div className="text-center">
                   <p className="text-sm font-medium">No signals yet</p>
-                  <p className="text-xs mt-1">Students on the Hearing Support page can send feedback below</p>
+                  <p className="text-xs mt-1">Students can send signals from the Student View</p>
                 </div>
               </div>
             ) : (
-              <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
+              <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
                 {[...signals].reverse().map(sig => {
                   const cfg = SIGNAL_CONFIG[sig.type];
                   return (
-                    <div
-                      key={sig.id}
-                      className={cn(
-                        "flex items-center justify-between px-3 py-2 rounded-lg border text-sm",
-                        cfg.bg
-                      )}
-                    >
+                    <div key={sig.id}
+                      className={cn("flex items-center justify-between px-3 py-2 rounded-lg border text-sm", cfg.bg)}>
                       <div className="flex items-center gap-2">
                         <span>{cfg.emoji}</span>
                         <span className={cn("font-medium", cfg.color)}>{cfg.label}</span>
@@ -253,13 +226,9 @@ export default function TeacherDashboard() {
           </CardContent>
         </Card>
 
-        {/* How it works */}
-        <div className="rounded-xl border border-indigo-500/20 bg-indigo-500/5 px-5 py-4 text-sm text-muted-foreground space-y-1">
-          <p className="font-semibold text-foreground text-sm mb-2">How it works</p>
-          <p>Students send signals from the <strong className="text-foreground">Hearing Support</strong> page using the "Send to Teacher" buttons.</p>
-          <p>Open this dashboard alongside the classroom to see live confusion data update every 2 seconds.</p>
-          <p className="text-xs opacity-70 pt-1">Signals are stored locally in this browser. Clear before each session.</p>
-        </div>
+        {/* ── Class Discussion ────────────────────────────────────── */}
+        <Discussion mode="teacher" />
+
       </div>
     </div>
   );

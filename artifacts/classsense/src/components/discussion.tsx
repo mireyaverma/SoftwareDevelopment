@@ -133,7 +133,7 @@ export function Discussion({ mode }: { mode: "student" | "teacher" }) {
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">New Prompt</p>
             <Textarea
-              placeholder='e.g. "What questions do you have about today\'s topic?" or "Explain photosynthesis in your own words."'
+              placeholder={`e.g. "What questions do you have about today's topic?" or "Explain photosynthesis in your own words."`}
               value={promptDraft}
               onChange={e => setPromptDraft(e.target.value)}
               className="min-h-[72px] text-sm resize-none"
