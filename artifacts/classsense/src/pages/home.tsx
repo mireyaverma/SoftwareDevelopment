@@ -512,7 +512,94 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── 6. CTA Footer Banner ─────────────────────────────────────── */}
+      {/* ── 6. Testimonials ──────────────────────────────────────────── */}
+      <section className="py-14 border-t">
+        <div className="container mx-auto px-4 sm:px-6 max-w-6xl">
+          <div className="text-center mb-10">
+            <Badge className="bg-primary/10 text-primary border-primary/20 text-xs mb-3">What They're Saying</Badge>
+            <h2 className="text-2xl md:text-3xl font-bold">Real students. Real classrooms. Real impact.</h2>
+            <p className="text-muted-foreground mt-2 text-sm">Hear from the students and teachers ClassSense was built for.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+            {/* Testimonial 1 — Hearing Support */}
+            <div className="bg-card border rounded-2xl p-6 flex flex-col gap-4 hover:shadow-md transition-shadow">
+              <div className="text-5xl font-serif text-primary/20 leading-none select-none">"</div>
+              <p className="text-foreground leading-relaxed -mt-4">
+                Before ClassSense, I missed huge chunks of every lecture. I have moderate hearing loss and lip-reading only gets you so far. The live captions pick up everything my teacher says — even the words I'd normally guess at — and the keyword highlights tell me when something important is coming up. I don't have to tap my friend's arm to find out what I missed anymore.
+              </p>
+              <div className="flex items-center gap-3 mt-auto pt-3 border-t border-border/50">
+                <div className="h-9 w-9 rounded-full bg-blue-500/15 flex items-center justify-center text-blue-400 font-bold text-sm shrink-0">M</div>
+                <div>
+                  <p className="font-semibold text-sm">Maya</p>
+                  <p className="text-xs text-muted-foreground">10th Grade Student</p>
+                </div>
+                <Badge variant="outline" className="ml-auto text-[10px] px-2 py-0.5 bg-blue-500/10 text-blue-400 border-blue-500/20">
+                  🎧 Hearing Support
+                </Badge>
+              </div>
+            </div>
+
+            {/* Testimonial 2 — Vision Support */}
+            <div className="bg-card border rounded-2xl p-6 flex flex-col gap-4 hover:shadow-md transition-shadow">
+              <div className="text-5xl font-serif text-primary/20 leading-none select-none">"</div>
+              <p className="text-foreground leading-relaxed -mt-4">
+                Reading from the board has always been a struggle for me — my vision makes it hard to track lines without losing my place. The reading ruler follows my cursor so I can stay on one line at a time, and the text-to-speech reader lets me paste in my notes and actually listen back to them. My grades went up half a letter grade after just a few weeks of using it.
+              </p>
+              <div className="flex items-center gap-3 mt-auto pt-3 border-t border-border/50">
+                <div className="h-9 w-9 rounded-full bg-amber-500/15 flex items-center justify-center text-amber-400 font-bold text-sm shrink-0">D</div>
+                <div>
+                  <p className="font-semibold text-sm">Derek</p>
+                  <p className="text-xs text-muted-foreground">11th Grade Student</p>
+                </div>
+                <Badge variant="outline" className="ml-auto text-[10px] px-2 py-0.5 bg-amber-500/10 text-amber-400 border-amber-500/20">
+                  👁️ Vision Support
+                </Badge>
+              </div>
+            </div>
+
+            {/* Testimonial 3 — Focus Tools */}
+            <div className="bg-card border rounded-2xl p-6 flex flex-col gap-4 hover:shadow-md transition-shadow">
+              <div className="text-5xl font-serif text-primary/20 leading-none select-none">"</div>
+              <p className="text-foreground leading-relaxed -mt-4">
+                I have ADHD and long lectures are really hard for me to sit through without losing focus. The focus timer breaks my study sessions into chunks so I know there's a break coming, and the task tracker keeps my assignments in front of me so nothing slips through. I used to forget at least one thing a week. Now I actually feel organized for the first time.
+              </p>
+              <div className="flex items-center gap-3 mt-auto pt-3 border-t border-border/50">
+                <div className="h-9 w-9 rounded-full bg-green-500/15 flex items-center justify-center text-green-400 font-bold text-sm shrink-0">P</div>
+                <div>
+                  <p className="font-semibold text-sm">Priya</p>
+                  <p className="text-xs text-muted-foreground">9th Grade Student</p>
+                </div>
+                <Badge variant="outline" className="ml-auto text-[10px] px-2 py-0.5 bg-green-500/10 text-green-400 border-green-500/20">
+                  🧠 Focus Tools
+                </Badge>
+              </div>
+            </div>
+
+            {/* Testimonial 4 — Teacher */}
+            <div className="bg-card border rounded-2xl p-6 flex flex-col gap-4 hover:shadow-md transition-shadow">
+              <div className="text-5xl font-serif text-primary/20 leading-none select-none">"</div>
+              <p className="text-foreground leading-relaxed -mt-4">
+                I have 28 students and I can't always tell who's confused until it shows up on a test. ClassSense changed that. The confusion meter and the signal feed let me see in real time when the class isn't following — I can pause and re-explain before anyone falls behind. It's the kind of feedback I've always wanted but never had a practical way to get.
+              </p>
+              <div className="flex items-center gap-3 mt-auto pt-3 border-t border-border/50">
+                <div className="h-9 w-9 rounded-full bg-indigo-500/15 flex items-center justify-center text-indigo-400 font-bold text-sm shrink-0">R</div>
+                <div>
+                  <p className="font-semibold text-sm">Ms. Rivera</p>
+                  <p className="text-xs text-muted-foreground">High School Science Teacher</p>
+                </div>
+                <Badge variant="outline" className="ml-auto text-[10px] px-2 py-0.5 bg-indigo-500/10 text-indigo-400 border-indigo-500/20">
+                  📡 Teacher Dashboard
+                </Badge>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      {/* ── 7. CTA Footer Banner ─────────────────────────────────────── */}
       <section className="py-14 border-t bg-gradient-to-br from-primary/5 via-background to-indigo-500/5">
         <div className="container mx-auto px-4 sm:px-6 max-w-3xl text-center space-y-5">
           <div className="flex justify-center">
