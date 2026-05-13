@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
 import { Discussion } from "@/components/discussion";
+import { DashboardPanel } from "@/components/dashboard-panel";
 import { sendSignal, SIGNAL_CONFIG, type SignalType } from "@/pages/teacher";
 
 import HearingSupport from "@/pages/hearing";
@@ -75,6 +76,9 @@ export default function StudentView() {
             <span className="text-xs font-semibold text-primary capitalize">Student</span>
           </div>
         </div>
+
+        {/* ── Dashboard Panel ───────────────────────────────────── */}
+        <DashboardPanel mode="student" />
 
         {/* ── Tool Selector ─────────────────────────────────────── */}
         <div>

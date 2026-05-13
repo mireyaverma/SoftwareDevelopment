@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Discussion } from "@/components/discussion";
+import { DashboardPanel } from "@/components/dashboard-panel";
 
 export type SignalType = "confused" | "slower" | "repeat" | "understood";
 
@@ -121,6 +122,9 @@ export default function TeacherDashboard() {
             </Button>
           </div>
         </div>
+
+        {/* ── Teacher Planner ─────────────────────────────────────── */}
+        <DashboardPanel mode="teacher" />
 
         {/* ── Confusion Meter + Signal Breakdown ─────────────────── */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

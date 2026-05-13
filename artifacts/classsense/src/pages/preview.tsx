@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { sendSignal, SIGNAL_CONFIG, SIGNALS_KEY, type SignalType, type StudentSignal } from "@/pages/teacher";
+import { DashboardPanel } from "@/components/dashboard-panel";
 
 type PreviewTab = "student" | "teacher";
 
@@ -185,6 +186,9 @@ export default function PreviewPage() {
               </div>
             </div>
 
+            {/* Dashboard panel */}
+            <DashboardPanel mode="student" />
+
             {/* Feature list */}
             <Card className="border-blue-500/20 bg-card/60">
               <CardHeader className="pb-3">
@@ -253,6 +257,9 @@ export default function PreviewPage() {
                 <p className="text-sm text-muted-foreground">What teachers see — updates live</p>
               </div>
             </div>
+
+            {/* Dashboard panel */}
+            <DashboardPanel mode="teacher" />
 
             <Card className="border-indigo-500/20 bg-card/60">
               <CardHeader className="pb-3">
