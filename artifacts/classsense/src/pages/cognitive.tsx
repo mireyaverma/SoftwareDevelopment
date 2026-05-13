@@ -85,7 +85,7 @@ export default function CognitiveSupport() {
             </div>
             <div>
               <h1 className="text-3xl font-bold" data-testid="page-title">Focus Tools</h1>
-              <p className="text-muted-foreground text-lg non-focus">Pomodoro timer, reading ruler, simplified notes</p>
+              <p className="text-muted-foreground text-lg non-focus">Focus timer, reading ruler, simplified notes</p>
             </div>
           </div>
           <div className="flex items-center gap-3 bg-muted/50 px-4 py-2 rounded-full border">

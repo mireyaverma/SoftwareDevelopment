@@ -88,7 +88,7 @@ const DEFAULT_TOOLS: { id: DefaultTool; label: string; desc: string; icon: React
   { id: "none",      label: "No default",       desc: "Always show the tool selector",            icon: <SettingsIcon className="h-5 w-5" />, color: "text-muted-foreground", border: "border-border/60",    bg: "bg-muted/20" },
   { id: "hearing",   label: "Hearing Support",  desc: "Open captions & alerts automatically",     icon: <HeadphonesIcon className="h-5 w-5" />, color: "text-blue-400",   border: "border-blue-500",   bg: "bg-blue-500/10" },
   { id: "vision",    label: "Vision Support",   desc: "Open text-to-speech tools automatically",  icon: <Eye className="h-5 w-5" />,            color: "text-purple-400", border: "border-purple-500", bg: "bg-purple-500/10" },
-  { id: "cognitive", label: "Focus Tools",      desc: "Open Pomodoro timer & focus mode automatically", icon: <Brain className="h-5 w-5" />,      color: "text-green-400",  border: "border-green-500",  bg: "bg-green-500/10" },
+  { id: "cognitive", label: "Focus Tools",      desc: "Open focus timer & focus mode automatically", icon: <Brain className="h-5 w-5" />,      color: "text-green-400",  border: "border-green-500",  bg: "bg-green-500/10" },
 ];
 
 const STUDENT_LANDINGS: { id: DefaultLanding; label: string; icon: React.ReactNode }[] = [

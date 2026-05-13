@@ -117,7 +117,7 @@ export default function PreviewPage() {
     { icon: <Mic className="h-4 w-4" />, label: "Live Captions", desc: "Real-time speech-to-text with keyword alerts", color: "text-blue-400" },
     { icon: <HandMetal className="h-4 w-4" />, label: "Sign Language", desc: "ASL fingerspelling synced to every word spoken", color: "text-teal-400" },
     { icon: <Send className="h-4 w-4" />, label: "Send to Teacher", desc: "One-tap feedback — confused, slower, repeat, got it", color: "text-indigo-400" },
-    { icon: <Brain className="h-4 w-4" />, label: "Focus Tools", desc: "Pomodoro timer, reading ruler, simplified notes", color: "text-green-400" },
+    { icon: <Brain className="h-4 w-4" />, label: "Focus Tools", desc: "Focus timer, reading ruler, simplified notes", color: "text-green-400" },
     { icon: <Eye className="h-4 w-4" />, label: "Vision Support", desc: "Text-to-speech, dyslexia font, color filters", color: "text-purple-400" },
   ];
 
