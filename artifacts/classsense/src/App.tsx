@@ -98,7 +98,7 @@ function Router() {
 // ── App ───────────────────────────────────────────────────────────────────
 function App() {
   return (
-    <ThemeProvider defaultTheme="dark" storageKey="classsense-theme">
+    <ThemeProvider defaultTheme="light" storageKey="classsense-theme">
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
           <AuthProvider>
