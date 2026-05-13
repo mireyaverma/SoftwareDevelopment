@@ -306,14 +306,14 @@ export default function HearingSupport() {
               <CardTitle className="flex items-center gap-2 text-lg">
                 <Sparkles className="h-5 w-5 text-amber-500" />
                 Smart Classroom Mode
-                <Badge variant="secondary" className="text-xs ml-1">
-                  {classroomAlerts.length} alert{classroomAlerts.length !== 1 ? "s" : ""}
-                </Badge>
               </CardTitle>
               <div className="flex items-center gap-2">
                 {classroomAlerts.length > 0 && (
                   <Button size="sm" variant="ghost" className="text-xs text-muted-foreground h-7"
-                    onClick={() => { setClassroomAlerts([]); alertedKeysRef.current.clear(); }}>
+                    onClick={() => {
+                      setClassroomAlerts([]);
+                      alertedKeysRef.current.clear();
+                    }}>
                     Clear
                   </Button>
                 )}
@@ -327,58 +327,48 @@ export default function HearingSupport() {
               </div>
             </div>
             <CardDescription>
-              Auto-detects key phrases — test dates, homework, reminders — and highlights them instantly.
+              AI summarizes what's being taught into key notes. Also flags test dates, homework, and reminders.
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            {classroomAlerts.length === 0 ? (
-              <div className="flex flex-col items-center py-6 gap-2 text-muted-foreground">
-                <BookOpen className="h-6 w-6 opacity-30" />
-                <p className="text-sm text-center">
-                  {classroomMode
-                    ? 'Listening… say "This will be on the test" or "Homework due Friday."'
-                    : "Turn on Classroom Mode to auto-detect key phrases."}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                {classroomAlerts.map(alert => (
-                  <div key={alert.id}
-                    className={cn("flex items-start gap-3 p-3 rounded-xl border animate-in slide-in-from-left-2",
-                      alert.badgeClass.split(" ").filter(c => c.startsWith("bg-") || c.startsWith("border-")).join(" "))}
-                  >
-                    <span className="text-xl mt-0.5 shrink-0">{alert.emoji}</span>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-0.5">
-                        <Badge className={cn("text-[10px] px-1.5 py-0 border", alert.badgeClass)}>{alert.label}</Badge>
-                        <span className="text-xs text-muted-foreground">{alert.timestamp.toLocaleTimeString()}</span>
-                      </div>
-                      <p className="text-sm leading-snug">{alert.sentence}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+          <CardContent className="space-y-4">
 
-            {/* Auto study cards for test/quiz/exam */}
-            {classroomAlerts.filter(a => ["test","quiz","exam"].includes(a.type)).length > 0 && (
-              <div className="mt-3 pt-3 border-t border-border/50">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-                  Auto-generated Study Cards
+            {/* ── Keyword alerts (test dates, homework, reminders) ─ */}
+            {classroomAlerts.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+                  <BookOpen className="h-3 w-3" />Classroom Alerts
+                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0 ml-1">
+                    {classroomAlerts.length}
+                  </Badge>
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {classroomAlerts.filter(a => ["test","quiz","exam"].includes(a.type)).slice(0,4).map(alert => (
-                    <div key={`card-${alert.id}`}
-                      className="bg-muted/40 border border-border/50 rounded-xl p-3 hover:bg-muted/60 transition-colors">
-                      <div className="flex items-center gap-1.5 mb-1">
-                        <span className="text-base">{alert.emoji}</span>
-                        <span className={cn("text-xs font-bold uppercase tracking-wide",
-                          alert.badgeClass.split(" ").find(c => c.startsWith("text-")))}>{alert.label}</span>
+                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                  {classroomAlerts.map(alert => (
+                    <div key={alert.id}
+                      className={cn("flex items-start gap-3 p-3 rounded-xl border animate-in slide-in-from-left-2",
+                        alert.badgeClass.split(" ").filter(c => c.startsWith("bg-") || c.startsWith("border-")).join(" "))}
+                    >
+                      <span className="text-xl mt-0.5 shrink-0">{alert.emoji}</span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-0.5">
+                          <Badge className={cn("text-[10px] px-1.5 py-0 border", alert.badgeClass)}>{alert.label}</Badge>
+                          <span className="text-xs text-muted-foreground">{alert.timestamp.toLocaleTimeString()}</span>
+                        </div>
+                        <p className="text-sm leading-snug">{alert.sentence}</p>
                       </div>
-                      <p className="text-sm leading-snug">{alert.sentence}</p>
                     </div>
                   ))}
                 </div>
+              </div>
+            )}
+
+            {/* Empty state */}
+            {classroomAlerts.length === 0 && (
+              <div className="flex flex-col items-center py-2 gap-1 text-muted-foreground">
+                <p className="text-xs text-center">
+                  {classroomMode
+                    ? "Classroom alerts for test dates, homework, and reminders will appear here."
+                    : "Turn on Classroom Mode to enable alerts."}
+                </p>
               </div>
             )}
           </CardContent>

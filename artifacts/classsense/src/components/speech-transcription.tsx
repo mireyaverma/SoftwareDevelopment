@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   Mic, Square, Trash2, FileText, AlertCircle, Tag,
-  RefreshCw, CheckSquare, List, BookOpen,
+  RefreshCw, CheckSquare, List, BookOpen, Brain,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -364,15 +364,43 @@ export function SpeechTranscription({
   const [viewMode, setViewMode] = useState<"notes" | "tasks">("notes");
   const [checkedTasks, setCheckedTasks] = useState<Set<number>>(new Set());
 
+  const [aiNotes, setAiNotes]           = useState<string[]>([]);
+  const [isGeneratingAI, setIsGenAI]    = useState(false);
+  const [aiError, setAiError]           = useState<string | null>(null);
+
   const recognitionRef = useRef<any>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  // Auto-generate notes when listening stops
+  // AI Key Notes generator — calls the /api/summarize endpoint
+  const generateAIKeyNotes = useCallback(async (text: string) => {
+    if (!text.trim() || text.trim().split(/\s+/).length < 10) return;
+    setIsGenAI(true);
+    setAiError(null);
+    try {
+      const res = await fetch("/api/summarize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transcript: text }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Failed to generate notes.");
+      setAiNotes(data.notes ?? []);
+    } catch (err: any) {
+      setAiError(err.message ?? "Could not generate notes. Try again.");
+    } finally {
+      setIsGenAI(false);
+    }
+  }, []);
+
+  // Auto-generate AI notes when listening stops
   useEffect(() => {
     if (!isListening && transcript.trim()) {
+      // Keyword notes (for task list view)
       const generated = generateSmartNotes(transcript);
       setNotes(generated);
       onNotesChange?.(generated);
+      // AI content summary
+      generateAIKeyNotes(transcript);
     }
   }, [isListening, transcript]);
 
@@ -439,17 +467,22 @@ export function SpeechTranscription({
     setTranscript("");
     setInterimTranscript("");
     setNotes([]);
+    setAiNotes([]);
+    setAiError(null);
     setCheckedTasks(new Set());
     onTranscriptChange?.("");
     onNotesChange?.([]);
   }, [onTranscriptChange, onNotesChange]);
 
   const handleGenerate = useCallback(() => {
+    // Refresh keyword notes (task list)
     const generated = generateSmartNotes(transcript);
     setNotes(generated);
     setCheckedTasks(new Set());
     onNotesChange?.(generated);
-  }, [transcript, onNotesChange]);
+    // Refresh AI content notes
+    generateAIKeyNotes(transcript);
+  }, [transcript, onNotesChange, generateAIKeyNotes]);
 
   const toggleTask = (idx: number) => {
     setCheckedTasks(prev => {
@@ -620,14 +653,14 @@ export function SpeechTranscription({
           </CardContent>
         </Card>
 
-        {/* Smart Key Notes panel */}
+        {/* AI Key Notes panel */}
         <Card className="border-card-border shadow-xl flex flex-col h-[500px] bg-card/50 backdrop-blur-sm">
           <CardHeader className="border-b border-card-border/50 bg-card/80 py-3 px-4 flex flex-row items-center justify-between">
             <CardTitle className="text-lg flex items-center gap-2">
-              <Tag className="h-5 w-5 text-primary" />
+              <Brain className="h-5 w-5 text-primary" />
               Key Notes
-              {notes.length > 0 && (
-                <Badge variant="secondary" className="text-xs tabular-nums ml-1">{notes.length}</Badge>
+              {aiNotes.length > 0 && (
+                <Badge variant="secondary" className="text-xs tabular-nums ml-1">{aiNotes.length}</Badge>
               )}
             </CardTitle>
             <div className="flex items-center gap-1">
@@ -641,7 +674,7 @@ export function SpeechTranscription({
                     <List className="h-4 w-4" />
                   </button>
                 </TooltipTrigger>
-                <TooltipContent side="bottom"><p className="text-xs">Notes view</p></TooltipContent>
+                <TooltipContent side="bottom"><p className="text-xs">AI content notes</p></TooltipContent>
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -652,7 +685,7 @@ export function SpeechTranscription({
                     <CheckSquare className="h-4 w-4" />
                   </button>
                 </TooltipTrigger>
-                <TooltipContent side="bottom"><p className="text-xs">Task list</p></TooltipContent>
+                <TooltipContent side="bottom"><p className="text-xs">Task checklist</p></TooltipContent>
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -660,48 +693,51 @@ export function SpeechTranscription({
                     size="sm"
                     variant="outline"
                     onClick={handleGenerate}
-                    disabled={!transcript}
+                    disabled={!transcript || isGeneratingAI}
                     className="border-primary/30 hover:bg-primary/10 text-primary gap-1.5 ml-1"
                     data-testid="button-generate-notes"
                   >
-                    <RefreshCw className="h-3.5 w-3.5" />
+                    <RefreshCw className={`h-3.5 w-3.5 ${isGeneratingAI ? "animate-spin" : ""}`} />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent side="bottom"><p className="text-xs">Refresh notes now</p></TooltipContent>
+                <TooltipContent side="bottom"><p className="text-xs">Re-generate notes</p></TooltipContent>
               </Tooltip>
             </div>
           </CardHeader>
           <CardContent className="flex-1 overflow-y-auto p-4">
             {viewMode === "notes" ? (
-              notes.length > 0 ? (
-                <ul className="space-y-3">
-                  {notes.map((note, i) => (
-                    <li key={i} className="flex flex-col gap-1.5">
-                      <div className="flex gap-1.5 flex-wrap">
-                        <Badge
-                          variant="outline"
-                          className={`text-[10px] font-semibold shrink-0 px-1.5 py-0 ${note.badgeClass}`}
-                        >
-                          {note.category}
-                        </Badge>
-                        {note.tone && (
-                          <Badge
-                            variant="outline"
-                            className={`text-[10px] font-semibold shrink-0 px-1.5 py-0 ${note.toneBadgeClass}`}
-                          >
-                            {note.toneEmoji} {note.tone}
-                          </Badge>
-                        )}
-                      </div>
-                      <span className="text-sm leading-snug text-card-foreground">{note.text}</span>
+              /* AI content summary notes */
+              isGeneratingAI ? (
+                <div className="space-y-3 animate-pulse pt-1">
+                  {[75, 90, 60, 80].map((w, i) => (
+                    <div key={i} className="flex items-start gap-2.5">
+                      <div className="mt-2 h-2 w-2 rounded-full bg-primary/40 shrink-0" />
+                      <div className="h-4 rounded bg-primary/10" style={{ width: `${w}%` }} />
+                    </div>
+                  ))}
+                  <p className="text-xs text-muted-foreground pt-2 text-center">AI summarizing content…</p>
+                </div>
+              ) : aiError ? (
+                <div className="flex flex-col items-center justify-center h-full gap-3 text-center px-4">
+                  <p className="text-sm text-destructive">{aiError}</p>
+                  <Button size="sm" variant="outline" onClick={handleGenerate} disabled={!transcript} className="gap-1.5">
+                    <RefreshCw className="h-3.5 w-3.5" />Try again
+                  </Button>
+                </div>
+              ) : aiNotes.length > 0 ? (
+                <ul className="space-y-3 pt-1">
+                  {aiNotes.map((note, i) => (
+                    <li key={i} className="flex items-start gap-2.5">
+                      <div className="mt-1.5 h-2 w-2 rounded-full bg-primary shrink-0" />
+                      <span className="text-sm leading-snug text-card-foreground">{note}</span>
                     </li>
                   ))}
                 </ul>
               ) : (
                 <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 text-center space-y-3 px-4">
-                  <Tag className="h-10 w-10" />
+                  <Brain className="h-10 w-10" />
                   <p className="text-sm leading-relaxed">
-                    Notes auto-generate when you stop listening, or refresh manually.
+                    AI key notes auto-generate when you stop listening — summarizing what's being taught, not just keywords.
                   </p>
                 </div>
               )
