@@ -9,6 +9,17 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Discussion } from "@/components/discussion";
 import { DashboardPanel } from "@/components/dashboard-panel";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export type SignalType = "confused" | "slower" | "repeat" | "understood";
 
@@ -116,10 +127,30 @@ export default function TeacherDashboard() {
             <Button variant="outline" size="sm" onClick={refresh} className="gap-1.5">
               <RefreshCw className="h-3.5 w-3.5" />Refresh
             </Button>
-            <Button variant="outline" size="sm" onClick={clearAll}
-              className="gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10">
-              <Trash2 className="h-3.5 w-3.5" />Clear
-            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" size="sm"
+                  className="gap-1.5 text-destructive border-destructive/30 hover:bg-destructive/10">
+                  <Trash2 className="h-3.5 w-3.5" />Clear
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Clear all signals?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will remove all student signals from the live feed and reset the confusion meter. This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={clearAll}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                    Yes, clear all
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </div>
 

@@ -55,12 +55,15 @@ export default function About() {
         </section>
 
         {/* CTA */}
-        <section className="text-center pb-12">
+        <section className="text-center pb-12 space-y-6">
           <Link href="/hearing">
             <Button size="lg" className="text-lg px-8 py-6 h-auto" data-testid="button-start">
               Start Using ClassSense
             </Button>
           </Link>
+          <p className="text-xs text-muted-foreground tracking-widest uppercase font-medium">
+            Team ID: 1631
+          </p>
         </section>
 
       </div>
