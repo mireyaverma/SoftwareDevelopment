@@ -367,14 +367,16 @@ export function SpeechTranscription({
   const recognitionRef = useRef<any>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  // Auto-generate notes when listening stops
+  // Re-generate notes live as transcript grows (debounced 400 ms)
   useEffect(() => {
-    if (!isListening && transcript.trim()) {
+    if (!transcript.trim()) return;
+    const timer = setTimeout(() => {
       const generated = generateSmartNotes(transcript);
       setNotes(generated);
       onNotesChange?.(generated);
-    }
-  }, [isListening, transcript]);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [transcript]);
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
