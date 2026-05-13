@@ -2,6 +2,10 @@
 @import "tailwindcss";
 
 #replit-badge { display: none !important; }
+
+body, p, span, li, h1, h2, h3, h4, h5, h6, label, button, input, textarea {
+  letter-spacing: var(--ls, 0em);
+}
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
 

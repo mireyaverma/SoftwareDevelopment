@@ -11,6 +11,7 @@ const links = [
   { href: "/hearing", label: "Hearing Support" },
   { href: "/vision", label: "Vision Support" },
   { href: "/cognitive", label: "Cognitive Support" },
+  { href: "/teacher", label: "Teacher View" },
   { href: "/settings", label: "Settings" },
   { href: "/about", label: "About" },
 ];
