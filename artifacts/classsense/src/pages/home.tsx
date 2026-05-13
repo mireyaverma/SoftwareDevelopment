@@ -498,7 +498,7 @@ export default function Home() {
               {[
                 { icon: <Mic className="h-5 w-5" />, title: "Hearing Support", desc: "Live captions + ASL fingerspelling synced to every word", color: "text-blue-400", bg: "bg-blue-500/8 border-blue-500/20" },
                 { icon: <Eye className="h-5 w-5" />, title: "Vision Support",  desc: "Text-to-speech, dyslexia font, reading ruler, color filters", color: "text-purple-400", bg: "bg-purple-500/8 border-purple-500/20" },
-                { icon: <Brain className="h-5 w-5" />, title: "Cognitive Support", desc: "Focus timer, Pomodoro, simplified note-taking", color: "text-green-400", bg: "bg-green-500/8 border-green-500/20" },
+                { icon: <Brain className="h-5 w-5" />, title: "Focus Tools", desc: "Pomodoro timer, reading ruler, simplified notes", color: "text-green-400", bg: "bg-green-500/8 border-green-500/20" },
                 { icon: <Users className="h-5 w-5" />, title: "Class Discussion", desc: "Students ask questions, teachers respond in real-time", color: "text-indigo-400", bg: "bg-indigo-500/8 border-indigo-500/20" },
               ].map(card => (
                 <div key={card.title} className={cn("rounded-xl border p-4 space-y-2", card.bg)}>
