@@ -174,19 +174,10 @@ function HeroSlideshow() {
           "absolute inset-0 flex pointer-events-none",
           dir === "left" ? "slide-exit-left" : "slide-exit-right"
         )}>
-          <div className="hidden md:block w-[40%] shrink-0 relative">
-            <img
-              src={SLIDE_THEMES[prev].img}
-              alt={SLIDE_THEMES[prev].imgAlt}
-              className="absolute inset-0 w-full h-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent to-black/40" />
-          </div>
-          <div className="hidden md:block w-px bg-white/10 shrink-0" />
-          <div className="flex-1 flex flex-col justify-center px-8 md:px-12 py-10">
+          <div className="flex-1 flex flex-col justify-center px-8 md:px-16 py-10">
             <p className={cn("text-xs font-semibold uppercase tracking-widest mb-3", SLIDE_THEMES[prev].accent)}>ClassSense</p>
-            <p className="text-2xl md:text-3xl font-bold leading-snug text-white mb-3">{HERO_SLIDES[prev].headline}</p>
-            <p className="text-slate-400 text-sm md:text-base leading-relaxed mb-6 max-w-md">{HERO_SLIDES[prev].sub}</p>
+            <p className="text-2xl md:text-4xl font-bold leading-snug text-white mb-3">{HERO_SLIDES[prev].headline}</p>
+            <p className="text-slate-400 text-sm md:text-base leading-relaxed max-w-2xl">{HERO_SLIDES[prev].sub}</p>
           </div>
         </div>
       )}
@@ -196,28 +187,14 @@ function HeroSlideshow() {
         "absolute inset-0 flex",
         animating && (dir === "left" ? "slide-enter-left" : "slide-enter-right")
       )}>
-        {/* Photo panel */}
-        <div className="hidden md:block w-[40%] shrink-0 relative overflow-hidden">
-          <img
-            src={theme.img}
-            alt={theme.imgAlt}
-            className="absolute inset-0 w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/20 to-black/50" />
-        </div>
-
-        {/* Divider */}
-        <div className="hidden md:block w-px bg-white/10 shrink-0" />
-
-        {/* Text panel */}
-        <div className="flex-1 flex flex-col justify-center px-8 md:px-12 py-10">
+        <div className="flex-1 flex flex-col justify-center px-8 md:px-16 py-10">
           <p className={cn("text-xs font-semibold uppercase tracking-widest mb-3", theme.accent)}>
             ClassSense
           </p>
-          <p className="text-2xl md:text-3xl font-bold leading-snug text-white mb-3">
+          <p className="text-2xl md:text-4xl font-bold leading-snug text-white mb-3">
             {slide.headline}
           </p>
-          <p className="text-slate-400 text-sm md:text-base leading-relaxed mb-6 max-w-md">
+          <p className="text-slate-400 text-sm md:text-base leading-relaxed mb-6 max-w-2xl">
             {slide.sub}
           </p>
           <Link href={slide.href}>
