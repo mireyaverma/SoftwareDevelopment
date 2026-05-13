@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   Mic, Square, Trash2, FileText, AlertCircle, Tag,
-  RefreshCw, CheckSquare, List, BookOpen, Brain,
+  RefreshCw, CheckSquare, BookOpen, Brain,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -361,7 +361,6 @@ export function SpeechTranscription({
   const [notes, setNotes] = useState<SmartNote[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [captionSize, setCaptionSize] = useState<CaptionSize>("md");
-  const [viewMode, setViewMode] = useState<"notes" | "tasks">("notes");
   const [checkedTasks, setCheckedTasks] = useState<Set<number>>(new Set());
 
   const recognitionRef = useRef<any>(null);
@@ -629,130 +628,72 @@ export function SpeechTranscription({
             <CardTitle className="text-lg flex items-center gap-2">
               <Brain className="h-5 w-5 text-primary" />
               Key Notes
-              {notes.length > 0 && (
-                <Badge variant="secondary" className="text-xs tabular-nums ml-1">{notes.length}</Badge>
+              {taskNotes.length > 0 && (
+                <Badge variant="secondary" className="text-xs tabular-nums ml-1">{taskNotes.length}</Badge>
               )}
             </CardTitle>
-            <div className="flex items-center gap-1">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    onClick={() => setViewMode("notes")}
-                    className={`p-1.5 rounded-md transition-colors ${viewMode === "notes" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
-                  >
-                    <List className="h-4 w-4" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom"><p className="text-xs">Keyword notes</p></TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    onClick={() => setViewMode("tasks")}
-                    className={`p-1.5 rounded-md transition-colors ${viewMode === "tasks" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"}`}
-                  >
-                    <CheckSquare className="h-4 w-4" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom"><p className="text-xs">Task checklist</p></TooltipContent>
-              </Tooltip>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleGenerate}
-                    disabled={!transcript}
-                    className="border-primary/30 hover:bg-primary/10 text-primary gap-1.5 ml-1"
-                    data-testid="button-generate-notes"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom"><p className="text-xs">Re-generate notes</p></TooltipContent>
-              </Tooltip>
-            </div>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleGenerate}
+                  disabled={!transcript}
+                  className="border-primary/30 hover:bg-primary/10 text-primary gap-1.5"
+                  data-testid="button-generate-notes"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom"><p className="text-xs">Re-generate notes</p></TooltipContent>
+            </Tooltip>
           </CardHeader>
           <CardContent className="flex-1 overflow-y-auto p-4">
-            {viewMode === "notes" ? (
-              /* Local keyword notes */
-              notes.length > 0 ? (
-                <div className="space-y-4 pt-1">
-                  {notes.map((note, i) => (
-                    <div key={i} className="flex gap-3 items-start">
-                      <div className="mt-1 h-2 w-2 rounded-full bg-primary shrink-0 mt-1.5" />
-                      <div className="flex flex-col gap-1 flex-1">
-                        <span className="text-sm leading-snug text-card-foreground">{note.text}</span>
-                        <div className="flex gap-1 flex-wrap">
-                          <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${note.badgeClass}`}>
-                            {note.category}
+            {taskNotes.length > 0 ? (
+              <div className="space-y-4">
+                {taskNotes.map((note, i) => (
+                  <div key={i} className="flex gap-3 items-start">
+                    <Checkbox
+                      id={`task-${i}`}
+                      checked={checkedTasks.has(i)}
+                      onCheckedChange={() => toggleTask(i)}
+                      className="mt-0.5 shrink-0"
+                    />
+                    <div className="flex flex-col gap-1 flex-1">
+                      <label
+                        htmlFor={`task-${i}`}
+                        className={`text-sm leading-snug cursor-pointer transition-all ${
+                          checkedTasks.has(i) ? "line-through text-muted-foreground" : "text-card-foreground"
+                        }`}
+                      >
+                        {note.text}
+                      </label>
+                      <div className="flex gap-1 flex-wrap">
+                        <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${note.badgeClass}`}>
+                          {note.category}
+                        </Badge>
+                        {note.tone && (
+                          <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${note.toneBadgeClass}`}>
+                            {note.toneEmoji} {note.tone}
                           </Badge>
-                          {note.tone && (
-                            <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${note.toneBadgeClass}`}>
-                              {note.toneEmoji} {note.tone}
-                            </Badge>
-                          )}
-                        </div>
+                        )}
                       </div>
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 text-center space-y-3 px-4">
-                  <Brain className="h-10 w-10" />
-                  <p className="text-sm leading-relaxed">
-                    Key notes appear automatically when important words are detected — like "homework", "test", "due", or "important".
+                  </div>
+                ))}
+                {checkedTasks.size > 0 && (
+                  <p className="text-xs text-muted-foreground text-center pt-2">
+                    {checkedTasks.size} of {taskNotes.length} completed
                   </p>
-                </div>
-              )
+                )}
+              </div>
             ) : (
-              /* Task list view */
-              taskNotes.length > 0 ? (
-                <div className="space-y-4">
-                  {taskNotes.map((note, i) => (
-                    <div key={i} className="flex gap-3 items-start">
-                      <Checkbox
-                        id={`task-${i}`}
-                        checked={checkedTasks.has(i)}
-                        onCheckedChange={() => toggleTask(i)}
-                        className="mt-0.5 shrink-0"
-                      />
-                      <div className="flex flex-col gap-1 flex-1">
-                        <label
-                          htmlFor={`task-${i}`}
-                          className={`text-sm leading-snug cursor-pointer transition-all ${
-                            checkedTasks.has(i) ? "line-through text-muted-foreground" : "text-card-foreground"
-                          }`}
-                        >
-                          {note.text}
-                        </label>
-                        <div className="flex gap-1 flex-wrap">
-                          <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${note.badgeClass}`}>
-                            {note.category}
-                          </Badge>
-                          {note.tone && (
-                            <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${note.toneBadgeClass}`}>
-                              {note.toneEmoji} {note.tone}
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                  {checkedTasks.size > 0 && (
-                    <p className="text-xs text-muted-foreground text-center pt-2">
-                      {checkedTasks.size} of {taskNotes.length} completed
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 text-center space-y-3 px-4">
-                  <CheckSquare className="h-10 w-10" />
-                  <p className="text-sm leading-relaxed">
-                    Assignments, tests, and deadlines appear here as a checklist.
-                  </p>
-                </div>
-              )
+              <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 text-center space-y-3 px-4">
+                <CheckSquare className="h-10 w-10" />
+                <p className="text-sm leading-relaxed">
+                  Assignments, tests, and deadlines appear here as a checklist.
+                </p>
+              </div>
             )}
           </CardContent>
         </Card>
