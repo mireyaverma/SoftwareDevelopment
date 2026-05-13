@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "wouter";
 import {
   Mic, Eye, Brain, ChevronRight, Trophy, Star,
@@ -77,46 +77,174 @@ const HERO_SLIDES = [
   },
 ];
 
-const ACCENT_COLORS: Record<string, { text: string; border: string; bg: string; btn: string }> = {
-  blue:  { text: "text-blue-400",  border: "border-blue-500",  bg: "bg-blue-500/10",  btn: "bg-blue-600 hover:bg-blue-700" },
-  teal:  { text: "text-teal-400",  border: "border-teal-500",  bg: "bg-teal-500/10",  btn: "bg-teal-600 hover:bg-teal-700" },
-  indigo:{ text: "text-indigo-400",border: "border-indigo-500",bg: "bg-indigo-500/10",btn: "bg-indigo-600 hover:bg-indigo-700" },
-};
+const SLIDE_THEMES = [
+  {
+    bg: "from-blue-950/80 via-slate-900 to-slate-900",
+    accent: "text-blue-400",
+    btnBg: "bg-blue-600 hover:bg-blue-500",
+    dot: "bg-blue-500",
+    visual: (
+      <div className="relative w-full h-full flex items-center justify-center">
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-600/30 to-transparent rounded-l-2xl" />
+        <div className="relative z-10 flex flex-col items-center gap-4 opacity-90">
+          <div className="text-7xl md:text-8xl">🎓</div>
+          <div className="flex gap-3 text-4xl">
+            <span>👁️</span><span>🦻</span><span>🧠</span>
+          </div>
+        </div>
+        <div className="absolute top-6 left-6 w-20 h-20 rounded-full bg-blue-500/20 blur-xl" />
+        <div className="absolute bottom-8 right-4 w-14 h-14 rounded-full bg-cyan-500/20 blur-lg" />
+      </div>
+    ),
+  },
+  {
+    bg: "from-teal-950/80 via-slate-900 to-slate-900",
+    accent: "text-teal-400",
+    btnBg: "bg-teal-600 hover:bg-teal-500",
+    dot: "bg-teal-500",
+    visual: (
+      <div className="relative w-full h-full flex items-center justify-center">
+        <div className="absolute inset-0 bg-gradient-to-br from-teal-600/30 to-transparent rounded-l-2xl" />
+        <div className="relative z-10 flex flex-col items-center gap-3 opacity-90">
+          <div className="text-6xl md:text-7xl">📊</div>
+          <div className="bg-teal-500/20 border border-teal-500/30 rounded-xl px-4 py-2 text-teal-300 text-sm font-semibold">
+            1 in 5 students
+          </div>
+          <div className="text-3xl">📉</div>
+        </div>
+        <div className="absolute top-4 right-6 w-16 h-16 rounded-full bg-teal-500/20 blur-xl" />
+      </div>
+    ),
+  },
+  {
+    bg: "from-indigo-950/80 via-slate-900 to-slate-900",
+    accent: "text-indigo-400",
+    btnBg: "bg-indigo-600 hover:bg-indigo-500",
+    dot: "bg-indigo-500",
+    visual: (
+      <div className="relative w-full h-full flex items-center justify-center">
+        <div className="absolute inset-0 bg-gradient-to-br from-indigo-600/30 to-transparent rounded-l-2xl" />
+        <div className="relative z-10 flex flex-col items-center gap-4 opacity-90">
+          <div className="text-7xl md:text-8xl">📡</div>
+          <div className="flex gap-2 text-3xl">
+            <span>✅</span><span>😕</span><span>🐢</span>
+          </div>
+        </div>
+        <div className="absolute bottom-6 left-8 w-20 h-20 rounded-full bg-indigo-500/20 blur-xl" />
+      </div>
+    ),
+  },
+];
 
 function HeroSlideshow() {
-  const [idx, setIdx] = useState(0);
-  const slide  = HERO_SLIDES[idx];
-  const colors = ACCENT_COLORS[slide.accent];
+  const [idx, setIdx]       = useState(0);
+  const [visible, setVisible] = useState(true);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const goTo = (next: number) => {
+    setVisible(false);
+    setTimeout(() => {
+      setIdx(next);
+      setVisible(true);
+    }, 400);
+  };
+
+  const startTimer = () => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = setInterval(() => {
+      setVisible(false);
+      setTimeout(() => {
+        setIdx(i => {
+          const next = (i + 1) % HERO_SLIDES.length;
+          return next;
+        });
+        setVisible(true);
+      }, 400);
+    }, 10000);
+  };
 
   useEffect(() => {
-    const t = setInterval(() => setIdx(i => (i + 1) % HERO_SLIDES.length), 6000);
-    return () => clearInterval(t);
+    startTimer();
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, []);
 
+  const slide = HERO_SLIDES[idx];
+  const theme = SLIDE_THEMES[idx];
+
+  const handleNav = (next: number) => {
+    goTo((next + HERO_SLIDES.length) % HERO_SLIDES.length);
+    startTimer();
+  };
+
   return (
-    <div className={cn("relative overflow-hidden rounded-2xl border-2 transition-colors duration-700", colors.border, colors.bg, "min-h-[240px] md:min-h-[280px] flex flex-col justify-center px-8 py-10 text-center")}>
-      {/* Background decoration */}
-      <div className="absolute inset-0 opacity-5 pointer-events-none select-none flex items-center justify-center">
-        <span className="text-[18rem] font-black">CS</span>
+    <div className={cn("relative overflow-hidden rounded-2xl bg-gradient-to-r", theme.bg, "min-h-[320px] md:min-h-[360px] border border-white/5 shadow-2xl")}>
+
+      {/* ── Content layout: image-left / text-right ── */}
+      <div className="flex h-full min-h-[320px] md:min-h-[360px]">
+
+        {/* Left visual panel */}
+        <div className="hidden md:block w-[38%] shrink-0 relative">
+          {SLIDE_THEMES[idx].visual}
+        </div>
+
+        {/* Divider */}
+        <div className="hidden md:block w-px bg-white/8 shrink-0" />
+
+        {/* Right text panel */}
+        <div className="flex-1 flex flex-col justify-center px-8 md:px-12 py-10">
+          <div
+            style={{
+              opacity: visible ? 1 : 0,
+              transform: visible ? "translateY(0)" : "translateY(10px)",
+              transition: "opacity 0.4s ease, transform 0.4s ease",
+            }}
+          >
+            <p className={cn("text-xs font-semibold uppercase tracking-widest mb-3", theme.accent)}>
+              ClassSense
+            </p>
+            <p className="text-2xl md:text-3xl font-bold leading-snug text-white mb-3">
+              {slide.headline}
+            </p>
+            <p className="text-slate-400 text-sm md:text-base leading-relaxed mb-6 max-w-md">
+              {slide.sub}
+            </p>
+            <Link href={slide.href}>
+              <Button className={cn("gap-2 text-white font-semibold shadow-lg", theme.btnBg)}>
+                {slide.cta} <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+        </div>
       </div>
 
-      <div className="relative z-10 space-y-4 max-w-3xl mx-auto animate-in fade-in duration-500" key={idx}>
-        <p className="text-2xl md:text-3xl font-bold leading-snug">{slide.headline}</p>
-        <p className="text-muted-foreground text-base md:text-lg max-w-2xl mx-auto">{slide.sub}</p>
-        <Link href={slide.href}>
-          <Button className={cn("gap-2 mt-2 text-white font-semibold", colors.btn)}>
-            {slide.cta} <ArrowRight className="h-4 w-4" />
-          </Button>
-        </Link>
-      </div>
+      {/* ── Prev / Next arrows ── */}
+      <button
+        onClick={() => handleNav(idx - 1)}
+        className="absolute left-3 top-1/2 -translate-y-1/2 z-20 h-9 w-9 rounded-full bg-black/30 hover:bg-black/50 border border-white/10 flex items-center justify-center text-white transition-all hover:scale-105"
+        aria-label="Previous slide"
+      >
+        <ChevronRight className="h-4 w-4 rotate-180" />
+      </button>
+      <button
+        onClick={() => handleNav(idx + 1)}
+        className="absolute right-3 top-1/2 -translate-y-1/2 z-20 h-9 w-9 rounded-full bg-black/30 hover:bg-black/50 border border-white/10 flex items-center justify-center text-white transition-all hover:scale-105"
+        aria-label="Next slide"
+      >
+        <ChevronRight className="h-4 w-4" />
+      </button>
 
-      {/* Dots */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
+      {/* ── Dot indicators ── */}
+      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-20">
         {HERO_SLIDES.map((_, i) => (
           <button
             key={i}
-            onClick={() => setIdx(i)}
-            className={cn("h-2 rounded-full transition-all duration-300", i === idx ? cn("w-6", colors.btn) : "w-2 bg-muted-foreground/30")}
+            onClick={() => { handleNav(i); }}
+            className={cn(
+              "rounded-full transition-all duration-500",
+              i === idx
+                ? cn("w-6 h-2", theme.dot)
+                : "w-2 h-2 bg-white/25 hover:bg-white/40"
+            )}
           />
         ))}
       </div>
