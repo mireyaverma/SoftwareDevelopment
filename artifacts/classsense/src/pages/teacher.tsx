@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { Discussion } from "@/components/discussion";
 import { DashboardPanel } from "@/components/dashboard-panel";
+import { CourseHub } from "@/components/course-hub";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -263,6 +264,9 @@ export default function TeacherDashboard() {
 
         {/* ── Class Discussion ────────────────────────────────────── */}
         <Discussion mode="teacher" />
+
+        {/* ── Course Hub ──────────────────────────────────────────── */}
+        <CourseHub mode="teacher" />
 
       </div>
     </div>

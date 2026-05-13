@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/auth-context";
 import { Discussion } from "@/components/discussion";
+import { CourseHub } from "@/components/course-hub";
 import { DashboardPanel } from "@/components/dashboard-panel";
 import { sendSignal, SIGNAL_CONFIG, type SignalType } from "@/pages/teacher";
 
@@ -151,6 +152,9 @@ export default function StudentView() {
 
           {/* Discussion board */}
           <Discussion mode="student" />
+
+          {/* Course Hub */}
+          <CourseHub mode="student" />
 
           {/* Quick signals */}
           <Card className="border-indigo-500/20 bg-card/60 backdrop-blur-sm">
