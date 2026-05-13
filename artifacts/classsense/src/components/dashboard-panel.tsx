@@ -28,12 +28,23 @@ const fmtDate = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (d: Date, n: number) => { const r = new Date(d); r.setDate(r.getDate() + n); return r; };
 
 const STUDENT_SEED: CalEvent[] = [
-  { id: "s1", title: "Software Dev Challenge Submission",   date: fmtDate(addDays(TODAY,  5)), type: "competition", done: false },
-  { id: "s2", title: "Accessibility Workshop (Zoom)",       date: fmtDate(addDays(TODAY,  8)), type: "workshop",    done: false },
-  { id: "s3", title: "AP Biology Exam",                     date: fmtDate(addDays(TODAY, 12)), type: "test",        done: false },
-  { id: "s4", title: "HOSA Regional Prep Session",          date: fmtDate(addDays(TODAY, 15)), type: "workshop",    done: false },
-  { id: "s5", title: "State STEM Challenge Registration",   date: fmtDate(addDays(TODAY, 20)), type: "competition", done: false },
-  { id: "s6", title: "Math Quiz — Chapter 7",               date: fmtDate(addDays(TODAY,  3)), type: "test",        done: false },
+  { id: "s6",  title: "Math Quiz — Chapter 7",              date: fmtDate(addDays(TODAY,  3)), type: "test",        done: false },
+  { id: "s2",  title: "Accessibility Workshop (Zoom)",      date: fmtDate(addDays(TODAY,  8)), type: "workshop",    done: false },
+  { id: "s3",  title: "AP Biology Exam",                    date: fmtDate(addDays(TODAY, 12)), type: "test",        done: false },
+  { id: "s4",  title: "HOSA Regional Prep Session",         date: fmtDate(addDays(TODAY, 15)), type: "workshop",    done: false },
+  { id: "s5",  title: "State STEM Challenge Registration",  date: fmtDate(addDays(TODAY, 20)), type: "competition", done: false },
+  { id: "s7",  title: "AP Chemistry Final Exam",            date: fmtDate(addDays(TODAY, 25)), type: "test",        done: false },
+  { id: "s8",  title: "English Literature Final",           date: fmtDate(addDays(TODAY, 30)), type: "test",        done: false },
+  { id: "s9",  title: "HOSA State Competition",             date: fmtDate(addDays(TODAY, 35)), type: "competition", done: false },
+  { id: "s10", title: "Last Day of School",                 date: fmtDate(addDays(TODAY, 38)), type: "reminder",    done: false },
+  { id: "s11", title: "Summer Research Program Begins",     date: fmtDate(addDays(TODAY, 43)), type: "reminder",    done: false },
+  { id: "s12", title: "Statistics Final Exam Results",      date: fmtDate(addDays(TODAY, 48)), type: "deadline",    done: false },
+  { id: "s13", title: "National Software Challenge",        date: fmtDate(addDays(TODAY, 53)), type: "competition", done: false },
+  { id: "s14", title: "Math Camp Registration Deadline",    date: fmtDate(addDays(TODAY, 58)), type: "deadline",    done: false },
+  { id: "s15", title: "State Science Olympiad",             date: fmtDate(addDays(TODAY, 63)), type: "competition", done: false },
+  { id: "s16", title: "College Application Workshop",       date: fmtDate(addDays(TODAY, 68)), type: "workshop",    done: false },
+  { id: "s17", title: "ClassSense Demo Presentation",       date: fmtDate(addDays(TODAY, 73)), type: "competition", done: false },
+  { id: "s18", title: "Summer Program Ends",                date: fmtDate(addDays(TODAY, 79)), type: "reminder",    done: false },
 ];
 
 const TEACHER_SEED: CalEvent[] = [
