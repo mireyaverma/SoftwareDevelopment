@@ -31,7 +31,7 @@ const TOOLS: { id: ToolId; icon: React.ReactNode; emoji: string; label: string; 
     id: "cognitive", emoji: "🧠",
     icon: <Brain className="h-6 w-6" />,
     label: "Cognitive Support",
-    desc: "Focus timer · Simplified notes · Pomodoro",
+    desc: "Task tracker · Simplified notes · Focus mode",
     color: "text-green-400", border: "border-green-500", bg: "bg-green-500/10",
   },
 ];

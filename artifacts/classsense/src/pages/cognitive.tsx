@@ -1,81 +1,56 @@
-import { useState, useEffect, useRef } from "react";
-import { Brain, Focus, Clock, List, FileText, CheckCircle2, Play, Pause, RotateCcw, Plus } from "lucide-react";
+import { useState, useRef } from "react";
+import { Brain, Focus, List, FileText, CheckCircle2, Plus, Trash2, Tag, BookOpen, FlaskConical, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 const KEYWORDS = ["homework", "test", "quiz", "due", "important", "assignment", "exam", "deadline", "project", "review"];
 
-const PRESETS = [
-  { label: "25 min", minutes: 25, desc: "Focus" },
-  { label: "10 min", minutes: 10, desc: "Break" },
-  { label: "5 min", minutes: 5, desc: "Quick" },
-];
+type TaskTag = "homework" | "test" | "project" | "other";
+interface Task {
+  id: number;
+  text: string;
+  tag: TaskTag;
+  done: boolean;
+}
+
+const TAG_CONFIG: Record<TaskTag, { label: string; icon: React.ReactNode; color: string; dot: string }> = {
+  homework:{ label: "Homework", icon: <BookOpen className="h-3 w-3" />,      color: "border-blue-500/40 text-blue-400 bg-blue-500/10",    dot: "bg-blue-500" },
+  test:    { label: "Test/Quiz", icon: <FlaskConical className="h-3 w-3" />, color: "border-amber-500/40 text-amber-400 bg-amber-500/10",  dot: "bg-amber-500" },
+  project: { label: "Project",  icon: <ClipboardList className="h-3 w-3" />, color: "border-purple-500/40 text-purple-400 bg-purple-500/10",dot: "bg-purple-500" },
+  other:   { label: "Other",    icon: <Tag className="h-3 w-3" />,           color: "border-muted text-muted-foreground bg-muted/30",       dot: "bg-muted-foreground" },
+};
 
 export default function CognitiveSupport() {
   const [focusMode, setFocusMode] = useState(false);
-  const [totalSeconds, setTotalSeconds] = useState(25 * 60);
-  const [timeLeft, setTimeLeft] = useState(25 * 60);
-  const [isActive, setIsActive] = useState(false);
   const [lectureText, setLectureText] = useState("");
   const [summary, setSummary] = useState<string[]>([]);
   const [keyPoints, setKeyPoints] = useState<string[]>([]);
-  const [customMinutes, setCustomMinutes] = useState("");
-  const [recentTimers, setRecentTimers] = useState<number[]>([]);
-  const { toast } = useToast();
-  const customInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    let interval: ReturnType<typeof setInterval> | null = null;
-    if (isActive && timeLeft > 0) {
-      interval = setInterval(() => {
-        setTimeLeft(t => t - 1);
-      }, 1000);
-    } else if (timeLeft === 0 && isActive) {
-      setIsActive(false);
-      toast({ title: "Timer Complete", description: "Break time! Great work." });
-    }
-    return () => { if (interval) clearInterval(interval); };
-  }, [isActive, timeLeft, toast]);
+  // Task tracker state
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [taskInput, setTaskInput] = useState("");
+  const [taskTag, setTaskTag] = useState<TaskTag>("homework");
+  const taskInputRef = useRef<HTMLInputElement>(null);
+  let nextId = useRef(1);
 
-  const setTimer = (minutes: number) => {
-    setIsActive(false);
-    setTotalSeconds(minutes * 60);
-    setTimeLeft(minutes * 60);
+  const addTask = () => {
+    const text = taskInput.trim();
+    if (!text) return;
+    setTasks(prev => [...prev, { id: nextId.current++, text, tag: taskTag, done: false }]);
+    setTaskInput("");
+    taskInputRef.current?.focus();
   };
 
-  const applyCustomTimer = () => {
-    const mins = parseInt(customMinutes, 10);
-    if (!mins || mins < 1 || mins > 180) return;
-    setTimer(mins);
-    // Track recent custom timers (non-preset, max 3 unique)
-    setRecentTimers(prev => {
-      const presetMins = PRESETS.map(p => p.minutes);
-      if (presetMins.includes(mins)) return prev;
-      const updated = [mins, ...prev.filter(m => m !== mins)].slice(0, 3);
-      return updated;
-    });
-    setCustomMinutes("");
-    customInputRef.current?.blur();
-  };
+  const toggleTask = (id: number) => setTasks(prev => prev.map(t => t.id === id ? { ...t, done: !t.done } : t));
+  const deleteTask = (id: number) => setTasks(prev => prev.filter(t => t.id !== id));
 
-  const toggleTimer = () => setIsActive(a => !a);
-  const resetTimer = () => { setIsActive(false); setTimeLeft(totalSeconds); };
-
-  const formatTime = (seconds: number) => {
-    const m = Math.floor(seconds / 60).toString().padStart(2, "0");
-    const s = (seconds % 60).toString().padStart(2, "0");
-    return `${m}:${s}`;
-  };
-
-  const radius = 60;
-  const circumference = 2 * Math.PI * radius;
-  const progress = totalSeconds > 0 ? timeLeft / totalSeconds : 1;
-  const strokeDashoffset = circumference * (1 - progress);
+  const pending = tasks.filter(t => !t.done);
+  const done    = tasks.filter(t => t.done);
 
   const simplifyText = () => {
     if (!lectureText.trim()) return;
@@ -120,119 +95,118 @@ export default function CognitiveSupport() {
           </div>
         </div>
 
-        {/* Study Timer */}
+        {/* Task Tracker */}
         <Card className="glow-card border-green-500/20 bg-card/80 backdrop-blur">
           <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2">
-              <Clock className="h-5 w-5 text-green-500" />
-              Study Timer
+            <CardTitle className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-5 w-5 text-green-500" />
+                Task Tracker
+              </div>
+              {tasks.length > 0 && (
+                <span className="text-xs text-muted-foreground font-normal">
+                  {done.length}/{tasks.length} done
+                </span>
+              )}
             </CardTitle>
+            <CardDescription>Track homework, tests, and projects — check them off as you go</CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="flex flex-col md:flex-row items-center gap-8 justify-between">
+          <CardContent className="space-y-4">
 
-              {/* Circular progress */}
-              <div className="relative w-40 h-40 shrink-0 flex items-center justify-center">
-                <svg className="w-full h-full transform -rotate-90" viewBox="0 0 140 140">
-                  <circle cx="70" cy="70" r={radius} stroke="currentColor" strokeWidth="8" fill="transparent" className="text-muted" />
-                  <circle
-                    cx="70" cy="70" r={radius}
-                    stroke="currentColor" strokeWidth="8" fill="transparent"
-                    className={cn("transition-all duration-1000 ease-linear", timeLeft === 0 ? "text-muted-foreground" : "text-green-500")}
-                    strokeDasharray={circumference}
-                    strokeDashoffset={strokeDashoffset}
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <div className="absolute inset-0 flex items-center justify-center text-4xl font-bold tracking-tighter" data-testid="text-timer-display">
-                  {formatTime(timeLeft)}
-                </div>
-              </div>
-
-              <div className="flex-1 space-y-4 w-full">
-                {/* Preset buttons */}
-                <div className="flex flex-wrap gap-2">
-                  {PRESETS.map(p => (
-                    <Button
-                      key={p.minutes}
-                      variant={totalSeconds === p.minutes * 60 ? "default" : "outline"}
-                      onClick={() => setTimer(p.minutes)}
-                      className={totalSeconds === p.minutes * 60 ? "bg-green-600 hover:bg-green-700 text-white" : ""}
-                      size="sm"
-                    >
-                      {p.label} <span className="ml-1 opacity-60 text-xs">{p.desc}</span>
-                    </Button>
-                  ))}
-                </div>
-
-                {/* Custom timer input */}
-                <div className="flex items-center gap-2">
-                  <div className="relative flex-1 max-w-[180px]">
-                    <Input
-                      ref={customInputRef}
-                      type="number"
-                      min={1}
-                      max={180}
-                      placeholder="Custom (1–180 min)"
-                      value={customMinutes}
-                      onChange={e => setCustomMinutes(e.target.value)}
-                      onKeyDown={e => { if (e.key === "Enter") applyCustomTimer(); }}
-                      className="pr-2 text-sm"
-                      data-testid="input-custom-timer"
-                    />
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={applyCustomTimer}
-                    disabled={!customMinutes || parseInt(customMinutes) < 1}
-                    className="gap-1 border-green-500/30 hover:bg-green-500/10 text-green-400"
-                    data-testid="button-set-custom-timer"
+            {/* Add task row */}
+            <div className="flex gap-2 flex-wrap sm:flex-nowrap">
+              <Input
+                ref={taskInputRef}
+                placeholder="Add a task..."
+                value={taskInput}
+                onChange={e => setTaskInput(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter") addTask(); }}
+                className="flex-1 min-w-0"
+              />
+              {/* Tag selector */}
+              <div className="flex gap-1">
+                {(Object.keys(TAG_CONFIG) as TaskTag[]).map(tag => (
+                  <button
+                    key={tag}
+                    onClick={() => setTaskTag(tag)}
+                    title={TAG_CONFIG[tag].label}
+                    className={cn(
+                      "flex items-center gap-1 px-2 py-1.5 rounded-lg border text-xs font-medium transition-all",
+                      taskTag === tag ? TAG_CONFIG[tag].color : "border-border text-muted-foreground hover:border-green-500/30"
+                    )}
                   >
-                    <Plus className="h-3.5 w-3.5" /> Set
-                  </Button>
-                </div>
-
-                {/* Recent custom timers */}
-                {recentTimers.length > 0 && (
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs text-muted-foreground">Recent:</span>
-                    {recentTimers.map(m => (
-                      <button
-                        key={m}
-                        onClick={() => setTimer(m)}
-                        className={cn(
-                          "text-xs px-2 py-0.5 rounded-full border transition-colors",
-                          totalSeconds === m * 60
-                            ? "bg-green-500/20 border-green-500/40 text-green-400"
-                            : "border-border text-muted-foreground hover:border-green-500/40 hover:text-green-400"
-                        )}
-                      >
-                        {m} min
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {/* Start / Reset */}
-                <div className="flex gap-3">
-                  <Button
-                    size="lg"
-                    onClick={toggleTimer}
-                    className="flex-1 text-lg font-bold"
-                    variant={isActive ? "secondary" : "default"}
-                    data-testid="button-timer-toggle"
-                  >
-                    {isActive
-                      ? <><Pause className="mr-2 h-5 w-5" /> Pause</>
-                      : <><Play className="mr-2 h-5 w-5" /> Start</>}
-                  </Button>
-                  <Button size="lg" variant="outline" onClick={resetTimer} data-testid="button-timer-reset">
-                    <RotateCcw className="h-5 w-5" />
-                  </Button>
-                </div>
+                    {TAG_CONFIG[tag].icon}
+                    <span className="hidden sm:inline">{TAG_CONFIG[tag].label}</span>
+                  </button>
+                ))}
               </div>
+              <Button onClick={addTask} disabled={!taskInput.trim()} className="gap-1 bg-green-600 hover:bg-green-500 text-white shrink-0">
+                <Plus className="h-4 w-4" /> Add
+              </Button>
             </div>
+
+            {/* Empty state */}
+            {tasks.length === 0 && (
+              <div className="text-center py-10 text-muted-foreground text-sm border rounded-xl border-dashed">
+                No tasks yet — add homework, tests, or projects above
+              </div>
+            )}
+
+            {/* Pending tasks */}
+            {pending.length > 0 && (
+              <div className="space-y-2">
+                {pending.map(task => (
+                  <div
+                    key={task.id}
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-muted/30 border border-border/60 group hover:border-green-500/30 transition-all"
+                  >
+                    <button
+                      onClick={() => toggleTask(task.id)}
+                      className="h-5 w-5 rounded-full border-2 border-muted-foreground/40 hover:border-green-500 flex items-center justify-center shrink-0 transition-colors"
+                    />
+                    <span className="flex-1 text-sm">{task.text}</span>
+                    <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0 flex items-center gap-1 shrink-0", TAG_CONFIG[task.tag].color)}>
+                      {TAG_CONFIG[task.tag].icon}
+                      {TAG_CONFIG[task.tag].label}
+                    </Badge>
+                    <button
+                      onClick={() => deleteTask(task.id)}
+                      className="text-muted-foreground/40 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Completed tasks */}
+            {done.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-xs text-muted-foreground font-medium px-1">Completed</p>
+                {done.map(task => (
+                  <div
+                    key={task.id}
+                    className="flex items-center gap-3 px-3 py-2 rounded-lg bg-muted/10 border border-border/30 group opacity-60 hover:opacity-80 transition-all"
+                  >
+                    <button
+                      onClick={() => toggleTask(task.id)}
+                      className="h-5 w-5 rounded-full bg-green-500/20 border-2 border-green-500 flex items-center justify-center shrink-0"
+                    >
+                      <CheckCircle2 className="h-3 w-3 text-green-500" />
+                    </button>
+                    <span className="flex-1 text-sm line-through text-muted-foreground">{task.text}</span>
+                    <button
+                      onClick={() => deleteTask(task.id)}
+                      className="text-muted-foreground/40 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
           </CardContent>
         </Card>
 
