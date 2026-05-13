@@ -367,16 +367,17 @@ export function SpeechTranscription({
   const recognitionRef = useRef<any>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  // Re-generate notes live as transcript grows (debounced 400 ms)
+  // Re-generate notes live from both finalized + interim text (debounced 350 ms)
   useEffect(() => {
-    if (!transcript.trim()) return;
+    const fullText = (transcript + " " + interimTranscript).trim();
+    if (!fullText) return;
     const timer = setTimeout(() => {
-      const generated = generateSmartNotes(transcript);
+      const generated = generateSmartNotes(fullText);
       setNotes(generated);
       onNotesChange?.(generated);
-    }, 400);
+    }, 350);
     return () => clearTimeout(timer);
-  }, [transcript]);
+  }, [transcript, interimTranscript]);
 
   useEffect(() => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -676,26 +677,26 @@ export function SpeechTranscription({
             {viewMode === "notes" ? (
               /* Local keyword notes */
               notes.length > 0 ? (
-                <ul className="space-y-3 pt-1">
+                <div className="space-y-4 pt-1">
                   {notes.map((note, i) => (
-                    <li key={i} className={`flex flex-col gap-1.5 px-3 py-2.5 rounded-lg border text-sm ${note.badgeClass.replace(/text-\S+/, "").replace(/border-\S+/, "").trim()} bg-opacity-10`}>
-                      <div className="flex items-start gap-2">
-                        <div className="mt-1.5 h-2 w-2 rounded-full bg-primary shrink-0" />
-                        <span className="leading-snug text-card-foreground flex-1">{note.text}</span>
-                      </div>
-                      <div className="flex gap-1 flex-wrap pl-4">
-                        <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${note.badgeClass}`}>
-                          {note.category}
-                        </Badge>
-                        {note.tone && (
-                          <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${note.toneBadgeClass}`}>
-                            {note.toneEmoji} {note.tone}
+                    <div key={i} className="flex gap-3 items-start">
+                      <div className="mt-1 h-2 w-2 rounded-full bg-primary shrink-0 mt-1.5" />
+                      <div className="flex flex-col gap-1 flex-1">
+                        <span className="text-sm leading-snug text-card-foreground">{note.text}</span>
+                        <div className="flex gap-1 flex-wrap">
+                          <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${note.badgeClass}`}>
+                            {note.category}
                           </Badge>
-                        )}
+                          {note.tone && (
+                            <Badge variant="outline" className={`text-[10px] px-1.5 py-0 ${note.toneBadgeClass}`}>
+                              {note.toneEmoji} {note.tone}
+                            </Badge>
+                          )}
+                        </div>
                       </div>
-                    </li>
+                    </div>
                   ))}
-                </ul>
+                </div>
               ) : (
                 <div className="h-full flex flex-col items-center justify-center text-muted-foreground opacity-50 text-center space-y-3 px-4">
                   <Brain className="h-10 w-10" />
