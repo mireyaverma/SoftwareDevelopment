@@ -2,8 +2,12 @@ import { createContext, useContext, useState, useCallback, type ReactNode } from
 
 export interface User {
   id: string;
+  firstName: string;
+  lastName: string;
   name: string;
   email: string;
+  phone: string;
+  school: string;
   role: "student" | "teacher";
 }
 
@@ -15,9 +19,19 @@ interface AuthContextType {
   user: User | null;
   preview: boolean;
   login: (email: string, password: string) => { success: boolean; error?: string };
-  signup: (name: string, email: string, password: string, role: "student" | "teacher") => { success: boolean; error?: string };
+  signup: (data: SignupData) => { success: boolean; error?: string };
   logout: () => void;
   enterPreview: () => void;
+}
+
+export interface SignupData {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  phone: string;
+  school: string;
+  role: "student" | "teacher";
 }
 
 const USERS_KEY = "classsense-users";
@@ -59,12 +73,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { success: true };
   }, []);
 
-  const signup = useCallback((name: string, email: string, password: string, role: "student" | "teacher") => {
+  const signup = useCallback((data: SignupData) => {
     const users = loadUsers();
-    if (users.find(u => u.email.toLowerCase() === email.toLowerCase())) {
+    if (users.find(u => u.email.toLowerCase() === data.email.toLowerCase())) {
       return { success: false, error: "An account with this email already exists." };
     }
-    const newUser: StoredUser = { id: crypto.randomUUID(), name, email, password, role };
+    const fullName = `${data.firstName.trim()} ${data.lastName.trim()}`;
+    const newUser: StoredUser = {
+      id: crypto.randomUUID(),
+      firstName: data.firstName.trim(),
+      lastName: data.lastName.trim(),
+      name: fullName,
+      email: data.email,
+      phone: data.phone.trim(),
+      school: data.school.trim(),
+      password: data.password,
+      role: data.role,
+    };
     users.push(newUser);
     localStorage.setItem(USERS_KEY, JSON.stringify(users));
     const { password: _, ...u } = newUser;

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Eye, EyeOff, GraduationCap, BookOpen, Sparkles, ArrowRight } from "lucide-react";
+import { Eye, EyeOff, GraduationCap, BookOpen, Sparkles, ArrowRight, Phone, School, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,14 +16,21 @@ export default function LoginPage() {
   const [, navigate] = useLocation();
   const { theme } = useTheme();
 
-  const [tab, setTab]       = useState<Tab>("signin");
-  const [role, setRole]     = useState<Role>("student");
-  const [name, setName]     = useState("");
-  const [email, setEmail]   = useState("");
-  const [password, setPassword] = useState("");
-  const [showPw, setShowPw] = useState(false);
-  const [error, setError]   = useState("");
+  const [tab, setTab]         = useState<Tab>("signin");
+  const [role, setRole]       = useState<Role>("student");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName]   = useState("");
+  const [email, setEmail]     = useState("");
+  const [phone, setPhone]     = useState("");
+  const [school, setSchool]   = useState("");
+  const [password, setPassword]   = useState("");
+  const [showPw, setShowPw]   = useState(false);
+  const [error, setError]     = useState("");
   const [loading, setLoading] = useState(false);
+
+  const resetSignup = () => {
+    setFirstName(""); setLastName(""); setPhone(""); setSchool(""); setPassword(""); setError("");
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,11 +38,14 @@ export default function LoginPage() {
     setLoading(true);
 
     let result: { success: boolean; error?: string };
+
     if (tab === "signin") {
       result = login(email, password);
     } else {
-      if (!name.trim()) { setError("Please enter your name."); setLoading(false); return; }
-      result = signup(name.trim(), email, password, role);
+      if (!firstName.trim()) { setError("Please enter your first name."); setLoading(false); return; }
+      if (!lastName.trim())  { setError("Please enter your last name.");  setLoading(false); return; }
+      if (!school.trim())    { setError("Please enter your school name."); setLoading(false); return; }
+      result = signup({ firstName, lastName, email, password, phone, school, role });
     }
 
     setLoading(false);
@@ -53,7 +63,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 py-12">
-      <div className="w-full max-w-md space-y-8">
+      <div className="w-full max-w-lg space-y-8">
 
         {/* Logo */}
         <div className="flex flex-col items-center gap-3">
@@ -89,13 +99,14 @@ export default function LoginPage() {
           </div>
 
           <div className="p-6 space-y-5">
+
             {/* Role selector */}
             <div className="space-y-2">
               <Label className="text-sm font-medium">I am a…</Label>
               <div className="grid grid-cols-2 gap-3">
                 {([
-                  { value: "student",  icon: <BookOpen className="h-4 w-4" />,       label: "Student" },
-                  { value: "teacher",  icon: <GraduationCap className="h-4 w-4" />,  label: "Teacher" },
+                  { value: "student", icon: <BookOpen className="h-4 w-4" />,      label: "Student" },
+                  { value: "teacher", icon: <GraduationCap className="h-4 w-4" />, label: "Teacher" },
                 ] as { value: Role; icon: React.ReactNode; label: string }[]).map(r => (
                   <button
                     key={r.value}
@@ -117,20 +128,82 @@ export default function LoginPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+
+              {/* ── Sign-up only fields ── */}
               {tab === "signup" && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="name">Full Name</Label>
-                  <Input
-                    id="name"
-                    placeholder="Your name"
-                    value={name}
-                    onChange={e => setName(e.target.value)}
-                    required
-                    autoComplete="name"
-                  />
-                </div>
+                <>
+                  {/* First + Last name */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="firstName">First Name</Label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                        <Input
+                          id="firstName"
+                          placeholder="Jane"
+                          value={firstName}
+                          onChange={e => setFirstName(e.target.value)}
+                          required
+                          autoComplete="given-name"
+                          className="pl-9"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="lastName">Last Name</Label>
+                      <Input
+                        id="lastName"
+                        placeholder="Smith"
+                        value={lastName}
+                        onChange={e => setLastName(e.target.value)}
+                        required
+                        autoComplete="family-name"
+                      />
+                    </div>
+                  </div>
+
+                  {/* School */}
+                  <div className="space-y-1.5">
+                    <Label htmlFor="school">School Name</Label>
+                    <div className="relative">
+                      <School className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                      <Input
+                        id="school"
+                        placeholder="Lincoln High School"
+                        value={school}
+                        onChange={e => setSchool(e.target.value)}
+                        required
+                        autoComplete="organization"
+                        className="pl-9"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Phone */}
+                  <div className="space-y-1.5">
+                    <Label htmlFor="phone">
+                      Phone Number <span className="text-muted-foreground font-normal text-xs">(optional)</span>
+                    </Label>
+                    <div className="relative">
+                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+                      <Input
+                        id="phone"
+                        type="tel"
+                        placeholder="(555) 000-0000"
+                        value={phone}
+                        onChange={e => setPhone(e.target.value)}
+                        autoComplete="tel"
+                        className="pl-9"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Divider */}
+                  <div className="border-t border-border/60 pt-1" />
+                </>
               )}
 
+              {/* Email */}
               <div className="space-y-1.5">
                 <Label htmlFor="email">Email</Label>
                 <Input
@@ -144,6 +217,7 @@ export default function LoginPage() {
                 />
               </div>
 
+              {/* Password */}
               <div className="space-y-1.5">
                 <Label htmlFor="password">Password</Label>
                 <div className="relative">
@@ -175,11 +249,7 @@ export default function LoginPage() {
                 </p>
               )}
 
-              <Button
-                type="submit"
-                className="w-full gap-2 mt-1"
-                disabled={loading}
-              >
+              <Button type="submit" className="w-full gap-2 mt-1" disabled={loading}>
                 {loading ? "Loading…" : tab === "signin" ? "Sign In" : "Create Account"}
                 {!loading && <ArrowRight className="h-4 w-4" />}
               </Button>
@@ -188,8 +258,8 @@ export default function LoginPage() {
             {/* Switch tab hint */}
             <p className="text-center text-xs text-muted-foreground">
               {tab === "signin"
-                ? <>No account? <button onClick={() => setTab("signup")} className="text-primary hover:underline font-medium">Create one free</button></>
-                : <>Already have an account? <button onClick={() => setTab("signin")} className="text-primary hover:underline font-medium">Sign in</button></>
+                ? <>No account? <button onClick={() => { setTab("signup"); resetSignup(); }} className="text-primary hover:underline font-medium">Create one free</button></>
+                : <>Already have an account? <button onClick={() => { setTab("signin"); setError(""); }} className="text-primary hover:underline font-medium">Sign in</button></>
               }
             </p>
           </div>
