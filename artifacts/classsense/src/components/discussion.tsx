@@ -43,7 +43,6 @@ function appendPost(post: DiscussionPost) {
   persistPosts([...loadPosts(), post].slice(-200));
 }
 
-// ── Component ────────────────────────────────────────────────────────────────
 export function Discussion({ mode }: { mode: "student" | "teacher" }) {
   const { user } = useAuth();
   const authorName = user?.name ?? (mode === "teacher" ? "Teacher" : "Student");
@@ -58,7 +57,6 @@ export function Discussion({ mode }: { mode: "student" | "teacher" }) {
   const [showQuestion, setShowQuestion] = useState(false);
   const [showAll, setShowAll]           = useState(false);
 
-  // Live sync
   useEffect(() => {
     const sync = () => { setPrompt(loadPrompt()); setPosts(loadPosts()); };
     window.addEventListener("storage", sync);
@@ -128,7 +126,6 @@ export function Discussion({ mode }: { mode: "student" | "teacher" }) {
 
       <CardContent className="space-y-4">
 
-        {/* ── Teacher: post prompt ──────────────────────────────── */}
         {mode === "teacher" && (
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">New Prompt</p>
@@ -147,7 +144,6 @@ export function Discussion({ mode }: { mode: "student" | "teacher" }) {
           </div>
         )}
 
-        {/* ── Current prompt display ────────────────────────────── */}
         {prompt ? (
           <div className="bg-violet-500/5 border border-violet-500/25 rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
@@ -166,7 +162,6 @@ export function Discussion({ mode }: { mode: "student" | "teacher" }) {
           </div>
         )}
 
-        {/* ── Teacher: student questions highlighted ─────────────── */}
         {mode === "teacher" && questions.length > 0 && (
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
@@ -184,7 +179,6 @@ export function Discussion({ mode }: { mode: "student" | "teacher" }) {
           </div>
         )}
 
-        {/* ── All posts feed ────────────────────────────────────── */}
         {posts.length > 0 && (
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -232,10 +226,8 @@ export function Discussion({ mode }: { mode: "student" | "teacher" }) {
           </div>
         )}
 
-        {/* ── Student: reply + question inputs ────────────────── */}
         {mode === "student" && (
           <div className="flex flex-col gap-2 pt-1 border-t border-border/30">
-            {/* Reply */}
             {!showQuestion && (
               showReply ? (
                 <div className="space-y-2 animate-in slide-in-from-bottom-2">
@@ -257,7 +249,6 @@ export function Discussion({ mode }: { mode: "student" | "teacher" }) {
               )
             )}
 
-            {/* Ask a question */}
             {!showReply && (
               showQuestion ? (
                 <div className="space-y-2 animate-in slide-in-from-bottom-2">
@@ -284,7 +275,6 @@ export function Discussion({ mode }: { mode: "student" | "teacher" }) {
           </div>
         )}
 
-        {/* ── Teacher: reply to class ───────────────────────────── */}
         {mode === "teacher" && (
           <div className="pt-1 border-t border-border/30">
             {showReply ? (

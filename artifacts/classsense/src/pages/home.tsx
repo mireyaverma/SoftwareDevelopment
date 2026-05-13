@@ -1,482 +1,284 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link } from "wouter";
 import {
-  Mic, Eye, Brain, ChevronRight, Trophy, Star,
-  GraduationCap, BookOpen, Users, CalendarCheck,
-  AlertCircle, Sparkles, ArrowRight, Medal,
+  Mic, Eye, Brain, Users, ChevronLeft, ChevronRight, ArrowRight,
+  Medal, GraduationCap, BookOpen, Star, BarChart3,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-// ── Upcoming class tests ─────────────────────────────────────────────────
 const UPCOMING_TESTS = [
-  { subject: "Advanced Physics",       type: "Unit Test",   date: new Date(2026, 4, 15), color: "text-blue-400",   bg: "bg-blue-500/10 border-blue-500/20",   icon: "⚡" },
-  { subject: "AP Biology",             type: "Lab Practical",date: new Date(2026, 4, 19), color: "text-green-400",  bg: "bg-green-500/10 border-green-500/20",  icon: "🧬" },
-  { subject: "English Literature",     type: "Essay Exam",   date: new Date(2026, 4, 21), color: "text-purple-400", bg: "bg-purple-500/10 border-purple-500/20", icon: "📝" },
-  { subject: "AP Chemistry",           type: "Midterm",      date: new Date(2026, 4, 22), color: "text-orange-400", bg: "bg-orange-500/10 border-orange-500/20", icon: "🧪" },
-  { subject: "Statistics",             type: "Final Exam",   date: new Date(2026, 4, 30), color: "text-red-400",    bg: "bg-red-500/10 border-red-500/20",      icon: "📊" },
+  { subject: "AP Biology",    topic: "Cellular Respiration",  date: "May 20",  daysLeft: 7,  color: "bg-green-500/10 border-green-500/20 text-green-400" },
+  { subject: "AP Chemistry",  topic: "Thermodynamics Unit 5", date: "May 23",  daysLeft: 10, color: "bg-blue-500/10 border-blue-500/20 text-blue-400" },
+  { subject: "Statistics",    topic: "Chapters 8–10 Final",   date: "May 28",  daysLeft: 15, color: "bg-purple-500/10 border-purple-500/20 text-purple-400" },
+  { subject: "English Lit.",  topic: "Hamlet Essay Exam",     date: "June 3",  daysLeft: 21, color: "bg-amber-500/10 border-amber-500/20 text-amber-400" },
+  { subject: "AP Physics",    topic: "Waves & Optics",        date: "June 8",  daysLeft: 26, color: "bg-red-500/10 border-red-500/20 text-red-400" },
 ];
 
-function daysUntil(d: Date) {
-  const diff = d.getTime() - Date.now();
-  return Math.ceil(diff / (1000 * 60 * 60 * 24));
-}
-
-function formatDate(d: Date) {
-  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-}
-
-// ── Contests ─────────────────────────────────────────────────────────────
 const CONTESTS = [
+  { name: "HOSA Regional Competition",    date: "May 22–23",  location: "Chicago, IL",    url: "https://www.hosa.org", color: "text-blue-400",   bg: "bg-blue-500/8 border-blue-500/20"   },
+  { name: "State STEM Challenge",         date: "June 5",     location: "Springfield, IL", url: "https://www.isbe.net", color: "text-amber-400",  bg: "bg-amber-500/8 border-amber-500/20"  },
+  { name: "National Software Challenge",  date: "June 14–15", location: "Virtual",         url: "https://acsl.org",    color: "text-purple-400", bg: "bg-purple-500/8 border-purple-500/20" },
+  { name: "ClassSense Demo Day",          date: "June 20",    location: "Your School",     url: "#",                   color: "text-primary",    bg: "bg-primary/8 border-primary/20"       },
+];
+
+const SLIDES = [
   {
-    name: "Software Development Challenge",
-    level: "National",
-    date: "June 2026",
-    status: "upcoming",
-    statusColor: "bg-blue-500/15 text-blue-400 border-blue-500/30",
+    id: 1,
+    badge: "Hearing Support",
+    badgeCls: "bg-blue-500/15 text-blue-400 border-blue-500/25",
+    emoji: "🎧",
+    headline: <>Real-time captions.<br />Every word, every class.</>,
+    sub: "Live speech-to-text captures everything your teacher says. Keyword highlights flag assignments, tests, and deadlines automatically.",
+    cta: { href: "/hearing", label: "Try Hearing Support", icon: <Mic className="h-4 w-4" /> },
+    features: [
+      { icon: "📝", label: "Live Captions",        desc: "Instant speech-to-text with colour-coded keywords" },
+      { icon: "🔔", label: "Classroom Alerts",     desc: "Banners for drills, dismissal, and announcements"  },
+      { icon: "🤟", label: "ASL Fingerspelling",    desc: "Hand-shape avatar synced to each spoken word"      },
+      { icon: "🌍", label: "Transcript Translation",desc: "Translate captured speech to 15+ languages"       },
+    ],
+    accent: "from-blue-500/10 via-background to-background",
+    glow: "shadow-blue-500/10",
   },
   {
-    name: "State STEM Challenge",
-    level: "State",
-    date: "April 2026",
-    status: "recent",
-    statusColor: "bg-green-500/15 text-green-400 border-green-500/30",
+    id: 2,
+    badge: "Vision Support",
+    badgeCls: "bg-amber-500/15 text-amber-400 border-amber-500/25",
+    emoji: "👁️",
+    headline: <>Read-aloud. Dyslexia font.<br />Built for your eyes.</>,
+    sub: "Text-to-speech reads any text aloud, image reader extracts text from photos, and display settings let you tune contrast, size, and colour.",
+    cta: { href: "/vision", label: "Try Vision Support", icon: <Eye className="h-4 w-4" /> },
+    features: [
+      { icon: "🔊", label: "Text-to-Speech",    desc: "Paste text and hear it read at your pace"    },
+      { icon: "📷", label: "Image Text Reader", desc: "Upload a photo — ClassSense reads the text"  },
+      { icon: "🔡", label: "Dyslexia Font",     desc: "OpenDyslexic font for easier reading"        },
+      { icon: "🎨", label: "Color Filters",     desc: "Warm, cool, and custom overlay tints"        },
+    ],
+    accent: "from-amber-500/10 via-background to-background",
+    glow: "shadow-amber-500/10",
   },
   {
-    name: "HOSA Future Health Professionals",
-    level: "Regional",
-    date: "March 2026",
-    status: "recent",
-    statusColor: "bg-green-500/15 text-green-400 border-green-500/30",
+    id: 3,
+    badge: "Focus Tools",
+    badgeCls: "bg-green-500/15 text-green-400 border-green-500/25",
+    emoji: "🧠",
+    headline: <>Focus timer. Task tracker.<br />Stay on top of it all.</>,
+    sub: "Pomodoro-style focus sessions, a persistent task checklist, and a workspace for notes — all built to help students with ADHD and cognitive differences thrive.",
+    cta: { href: "/cognitive", label: "Try Focus Tools", icon: <Brain className="h-4 w-4" /> },
+    features: [
+      { icon: "⏱️", label: "Focus Timer",       desc: "Pomodoro sessions with break reminders"   },
+      { icon: "✅", label: "Task Tracker",       desc: "Checklist of assignments that persists"   },
+      { icon: "📋", label: "Workspace",          desc: "Distraction-free note-taking area"        },
+      { icon: "🔑", label: "Key Points",         desc: "Auto-extract main ideas from your text"  },
+    ],
+    accent: "from-green-500/10 via-background to-background",
+    glow: "shadow-green-500/10",
+  },
+  {
+    id: 4,
+    badge: "Teacher Dashboard",
+    badgeCls: "bg-indigo-500/15 text-indigo-400 border-indigo-500/25",
+    emoji: "📡",
+    headline: <>See your classroom.<br />Live, in real time.</>,
+    sub: "Students send signals — confused, slower, got it — and teachers see a live confusion meter, signal breakdown, and per-student feed updated every 2 seconds.",
+    cta: { href: "/teacher", label: "Teacher Dashboard", icon: <BarChart3 className="h-4 w-4" /> },
+    features: [
+      { icon: "📊", label: "Confusion Meter",    desc: "Live % of students who need help"       },
+      { icon: "📡", label: "Signal Feed",         desc: "Per-student real-time feedback stream"  },
+      { icon: "💬", label: "Class Discussion",    desc: "Prompt & response with Q&A highlighting"},
+      { icon: "📚", label: "Course Hub",          desc: "Post assignments, materials, and events"},
+    ],
+    accent: "from-indigo-500/10 via-background to-background",
+    glow: "shadow-indigo-500/10",
+  },
+  {
+    id: 5,
+    badge: "Class Discussion",
+    badgeCls: "bg-violet-500/15 text-violet-400 border-violet-500/25",
+    emoji: "💬",
+    headline: <>Ask. Answer. Engage.<br />In real time.</>,
+    sub: "Teachers post prompts, students reply or flag questions — and the teacher sees every question highlighted separately. No hand-raising needed.",
+    cta: { href: "/student", label: "Student View", icon: <Users className="h-4 w-4" /> },
+    features: [
+      { icon: "❓", label: "Question Flags",     desc: "Students flag questions — teachers see them first" },
+      { icon: "📣", label: "Teacher Prompts",    desc: "Post discussion questions to the whole class"      },
+      { icon: "💬", label: "Live Feed",          desc: "All replies visible to students and teacher"       },
+      { icon: "🤝", label: "Inclusive by design",desc: "No speaking required — everyone participates"     },
+    ],
+    accent: "from-violet-500/10 via-background to-background",
+    glow: "shadow-violet-500/10",
   },
 ];
 
-// ── Hero slideshow ────────────────────────────────────────────────────────
-const HERO_SLIDES = [
-  {
-    headline: "Every student deserves to learn without barriers.",
-    sub: "ClassSense removes accessibility obstacles with live captions, sign language, and real-time teacher communication.",
-    cta: "Try Student View",
-    href: "/student",
-    accent: "blue",
-  },
-  {
-    headline: "15% of students have a learning disability that goes unsupported.",
-    sub: "Most schools lack real-time accessibility tools in the classroom. ClassSense bridges that gap — instantly.",
-    cta: "See How It Works",
-    href: "/about",
-    accent: "teal",
-  },
-  {
-    headline: "Teachers, stay connected to every student.",
-    sub: "The live confusion meter and class discussion board keep teachers in sync with every learner in real time.",
-    cta: "Teacher Dashboard",
-    href: "/teacher",
-    accent: "indigo",
-  },
-];
+export default function Home() {
+  const [slide, setSlide]   = useState(0);
+  const [exiting, setExiting] = useState(false);
+  const [exitDir, setExitDir] = useState<"left" | "right">("left");
 
-const SLIDE_THEMES = [
-  {
-    bg: "from-blue-950 to-slate-900",
-    accent: "text-blue-300",
-    btnBg: "bg-blue-600 hover:bg-blue-500",
-    dot: "bg-blue-500",
-    img: "https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=900&q=80",
-    imgAlt: "Students learning in an inclusive classroom",
-  },
-  {
-    bg: "from-teal-950 to-slate-900",
-    accent: "text-teal-300",
-    btnBg: "bg-teal-600 hover:bg-teal-500",
-    dot: "bg-teal-500",
-    img: "https://images.unsplash.com/photo-1529390079861-591de354faf5?w=900&q=80",
-    imgAlt: "Diverse group of students studying together",
-  },
-  {
-    bg: "from-indigo-950 to-slate-900",
-    accent: "text-indigo-300",
-    btnBg: "bg-indigo-600 hover:bg-indigo-500",
-    dot: "bg-indigo-500",
-    img: "https://images.unsplash.com/photo-1509062522246-3755977927d7?w=900&q=80",
-    imgAlt: "Teacher helping a student one-on-one",
-  },
-];
-
-function HeroSlideshow() {
-  const [idx, setIdx]         = useState(0);
-  const [prev, setPrev]       = useState<number | null>(null);
-  const [dir, setDir]         = useState<"left" | "right">("left");
-  const [animating, setAnimating] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const n = HERO_SLIDES.length;
-
-  const go = (next: number, direction: "left" | "right") => {
-    if (animating || next === idx) return;
-    setDir(direction);
-    setPrev(idx);
-    setIdx(next);
-    setAnimating(true);
+  const goTo = useCallback((idx: number, dir: "left" | "right") => {
+    setExitDir(dir);
+    setExiting(true);
     setTimeout(() => {
-      setPrev(null);
-      setAnimating(false);
-    }, 480);
-  };
-
-  const startTimer = () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    timerRef.current = setInterval(() => {
-      setDir("left");
-      setPrev(i => i);
-      setIdx(i => {
-        const next = (i + 1) % n;
-        setPrev(i);
-        setAnimating(true);
-        setTimeout(() => { setPrev(null); setAnimating(false); }, 480);
-        return next;
-      });
-    }, 10000);
-  };
-
-  useEffect(() => {
-    startTimer();
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+      setSlide(idx);
+      setExiting(false);
+    }, 260);
   }, []);
 
-  const handleNav = (next: number, direction: "left" | "right") => {
-    go((next + n) % n, direction);
-    startTimer();
-  };
+  const prev = useCallback(() => goTo((slide - 1 + SLIDES.length) % SLIDES.length, "right"), [slide, goTo]);
+  const next = useCallback(() => goTo((slide + 1) % SLIDES.length, "left"),  [slide, goTo]);
 
-  const slide = HERO_SLIDES[idx];
-  const theme = SLIDE_THEMES[idx];
+  useEffect(() => {
+    const t = setInterval(next, 7000);
+    return () => clearInterval(t);
+  }, [next]);
 
-  return (
-    <div className={cn(
-      "relative overflow-hidden rounded-2xl border border-white/5 shadow-2xl min-h-[320px] md:min-h-[380px] bg-gradient-to-r",
-      theme.bg
-    )}>
-      <style>{`
-        @keyframes slideInFromRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
-        @keyframes slideInFromLeft  { from { transform: translateX(-100%); } to { transform: translateX(0); } }
-        @keyframes slideOutToLeft   { from { transform: translateX(0); } to { transform: translateX(-100%); } }
-        @keyframes slideOutToRight  { from { transform: translateX(0); } to { transform: translateX(100%); } }
-        .slide-enter-left  { animation: slideInFromRight 0.48s cubic-bezier(0.4,0,0.2,1) forwards; }
-        .slide-enter-right { animation: slideInFromLeft  0.48s cubic-bezier(0.4,0,0.2,1) forwards; }
-        .slide-exit-left   { animation: slideOutToLeft   0.48s cubic-bezier(0.4,0,0.2,1) forwards; }
-        .slide-exit-right  { animation: slideOutToRight  0.48s cubic-bezier(0.4,0,0.2,1) forwards; }
-      `}</style>
+  const s = SLIDES[slide];
 
-      {/* ── Outgoing slide (exits) ── */}
-      {prev !== null && (
-        <div className={cn(
-          "absolute inset-0 flex pointer-events-none",
-          dir === "left" ? "slide-exit-left" : "slide-exit-right"
-        )}>
-          <div className="flex-1 flex flex-col justify-center px-8 md:px-16 py-10">
-            <p className={cn("text-xs font-semibold uppercase tracking-widest mb-3", SLIDE_THEMES[prev].accent)}>ClassSense</p>
-            <p className="text-2xl md:text-4xl font-bold leading-snug text-white mb-3">{HERO_SLIDES[prev].headline}</p>
-            <p className="text-slate-400 text-sm md:text-base leading-relaxed max-w-2xl">{HERO_SLIDES[prev].sub}</p>
-          </div>
-        </div>
-      )}
-
-      {/* ── Incoming slide (enters) ── */}
-      <div className={cn(
-        "absolute inset-0 flex",
-        animating && (dir === "left" ? "slide-enter-left" : "slide-enter-right")
-      )}>
-        <div className="flex-1 flex flex-col justify-center px-8 md:px-16 py-10">
-          <p className={cn("text-xs font-semibold uppercase tracking-widest mb-3", theme.accent)}>
-            ClassSense
-          </p>
-          <p className="text-2xl md:text-4xl font-bold leading-snug text-white mb-3">
-            {slide.headline}
-          </p>
-          <p className="text-slate-400 text-sm md:text-base leading-relaxed mb-6 max-w-2xl">
-            {slide.sub}
-          </p>
-          <Link href={slide.href}>
-            <Button className={cn("gap-2 text-white font-semibold shadow-lg w-fit", theme.btnBg)}>
-              {slide.cta} <ArrowRight className="h-4 w-4" />
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {/* ── Prev arrow ── */}
-      <button
-        onClick={() => handleNav(idx - 1, "right")}
-        className="absolute left-3 top-1/2 -translate-y-1/2 z-30 h-10 w-10 rounded-full bg-black/40 hover:bg-black/60 border border-white/15 flex items-center justify-center text-white transition-all hover:scale-110 backdrop-blur-sm"
-        aria-label="Previous slide"
-      >
-        <ChevronRight className="h-5 w-5 rotate-180" />
-      </button>
-
-      {/* ── Next arrow ── */}
-      <button
-        onClick={() => handleNav(idx + 1, "left")}
-        className="absolute right-3 top-1/2 -translate-y-1/2 z-30 h-10 w-10 rounded-full bg-black/40 hover:bg-black/60 border border-white/15 flex items-center justify-center text-white transition-all hover:scale-110 backdrop-blur-sm"
-        aria-label="Next slide"
-      >
-        <ChevronRight className="h-5 w-5" />
-      </button>
-
-      {/* ── Dot indicators ── */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-30">
-        {HERO_SLIDES.map((_, i) => (
-          <button
-            key={i}
-            onClick={() => handleNav(i, i > idx ? "left" : "right")}
-            className={cn(
-              "rounded-full transition-all duration-400",
-              i === idx
-                ? cn("w-6 h-2", theme.dot)
-                : "w-2 h-2 bg-white/30 hover:bg-white/50"
-            )}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ── Main ─────────────────────────────────────────────────────────────────
-export default function Home() {
   return (
     <div className="w-full">
 
-      {/* ── 1. Hero Header (NorthSouth style: big title left, desc right) ── */}
-      <section className="border-b bg-background">
-        <div className="container mx-auto px-4 sm:px-6 max-w-6xl pt-10 pb-6">
-          <div className="flex flex-col md:flex-row md:items-start md:gap-10 mb-8">
-            {/* Left: headline */}
-            <div className="flex-1">
-              <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight leading-tight">
-                <span className="text-primary italic">Welcome to</span>{" "}
-                ClassSense
-              </h1>
-              <p className="text-muted-foreground mt-2 text-base md:text-lg max-w-xs md:max-w-none">
-                Accessibility-first classroom technology for every learner.
-              </p>
-            </div>
-            {/* Right: tagline */}
-            <div className="mt-4 md:mt-0 md:max-w-sm flex-1">
-              <p className="text-foreground text-base md:text-lg leading-relaxed">
-                Millions of students with hearing, vision, and cognitive differences sit in classrooms without proper support. ClassSense changes that — giving every student the tools they need, right where they are.
-              </p>
-              <div className="flex gap-3 mt-4">
-                <Link href="/student">
-                  <Button className="gap-2" data-testid="button-get-started">
-                    Student View <ArrowRight className="h-4 w-4" />
+      <section className="relative overflow-hidden min-h-[680px] flex items-center border-b">
+        <div className={cn("absolute inset-0 bg-gradient-to-br", s.accent, "transition-all duration-700")} />
+
+        <div className="relative z-10 container mx-auto px-4 sm:px-6 max-w-6xl py-14 md:py-20">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+            <div
+              className="space-y-6"
+              style={{
+                animation: exiting
+                  ? `slideOut${exitDir === "left" ? "Left" : "Right"} 0.26s ease forwards`
+                  : "slideInRight 0.32s ease both",
+              }}
+            >
+              <div>
+                <Badge className={cn("mb-3 text-xs px-3 py-1 border", s.badgeCls)}>{s.badge}</Badge>
+                <h1 className="text-4xl md:text-5xl font-extrabold leading-tight tracking-tight">
+                  {s.headline}
+                </h1>
+              </div>
+              <p className="text-muted-foreground text-lg leading-relaxed max-w-lg">{s.sub}</p>
+              <div className="flex gap-3 flex-wrap">
+                <Link href={s.cta.href}>
+                  <Button size="lg" className="gap-2 shadow-lg">
+                    {s.cta.icon}{s.cta.label}
                   </Button>
                 </Link>
-                <Link href="/teacher">
-                  <Button variant="outline" className="gap-2" data-testid="button-learn-more">
-                    Teacher View
+                <Link href="/preview">
+                  <Button size="lg" variant="outline" className="gap-2">
+                    <Star className="h-4 w-4" />Live Preview
                   </Button>
                 </Link>
               </div>
             </div>
-          </div>
 
-          {/* Hero slideshow carousel */}
-          <HeroSlideshow />
+            <div
+              className={cn("grid grid-cols-2 gap-4", s.glow)}
+              style={{
+                animation: exiting
+                  ? `slideOut${exitDir === "left" ? "Left" : "Right"} 0.26s ease forwards`
+                  : "slideInLeft 0.32s ease both",
+              }}
+            >
+              {s.features.map(f => (
+                <div key={f.label} className="bg-card/80 backdrop-blur border rounded-2xl p-5 shadow-sm space-y-2">
+                  <div className="text-2xl">{f.icon}</div>
+                  <p className="font-semibold text-sm leading-tight">{f.label}</p>
+                  <p className="text-xs text-muted-foreground leading-snug">{f.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
+
+        <button
+          onClick={prev}
+          className="absolute left-3 top-1/2 -translate-y-1/2 z-20 h-10 w-10 rounded-full bg-background/80 border border-border/60 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-background transition-colors shadow"
+          aria-label="Previous slide"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+        <button
+          onClick={next}
+          className="absolute right-3 top-1/2 -translate-y-1/2 z-20 h-10 w-10 rounded-full bg-background/80 border border-border/60 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-background transition-colors shadow"
+          aria-label="Next slide"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
+
+        <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex gap-2 z-20">
+          {SLIDES.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => goTo(i, i > slide ? "left" : "right")}
+              className={cn(
+                "rounded-full transition-all duration-300",
+                i === slide ? "w-6 h-2.5 bg-primary" : "w-2.5 h-2.5 bg-muted-foreground/40 hover:bg-muted-foreground/70"
+              )}
+              aria-label={`Go to slide ${i + 1}`}
+            />
+          ))}
+        </div>
+
+        <style>{`
+          @keyframes slideInRight  { from { opacity:0; transform:translateX(28px)  } to { opacity:1; transform:translateX(0) } }
+          @keyframes slideInLeft   { from { opacity:0; transform:translateX(-28px) } to { opacity:1; transform:translateX(0) } }
+          @keyframes slideOutLeft  { from { opacity:1; transform:translateX(0) } to { opacity:0; transform:translateX(-28px) } }
+          @keyframes slideOutRight { from { opacity:1; transform:translateX(0) } to { opacity:0; transform:translateX(28px) } }
+        `}</style>
       </section>
 
-      {/* ── 2. Problem strip ─────────────────────────────────────────── */}
-      <section className="border-b bg-muted/20">
-        <div className="container mx-auto px-4 sm:px-6 max-w-6xl py-6">
-          <div className="flex flex-wrap gap-6 md:gap-0 md:divide-x md:divide-border justify-around text-center">
-            {[
-              { stat: "1 in 5",  label: "students has a learning disability", icon: "🎓" },
-              { stat: "70%",     label: "lack real-time classroom support",   icon: "📉" },
-              { stat: "3 Tools", label: "hearing · vision · cognitive",       icon: "🛠️" },
-              { stat: "Live",    label: "real-time teacher communication",    icon: "📡" },
-            ].map(item => (
-              <div key={item.stat} className="flex-1 min-w-[140px] space-y-1 px-4">
-                <div className="text-xl mb-1">{item.icon}</div>
-                <p className="text-2xl font-extrabold text-foreground">{item.stat}</p>
-                <p className="text-xs text-muted-foreground uppercase tracking-wide font-semibold">{item.label}</p>
+      <section className="py-10 border-b bg-muted/20">
+        <div className="container mx-auto px-4 sm:px-6 max-w-6xl">
+          <div className="text-center mb-6">
+            <Badge className="bg-primary/10 text-primary border-primary/20 text-xs mb-2">Upcoming Exams</Badge>
+            <h2 className="text-xl font-bold">Your class schedule, at a glance</h2>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+            {UPCOMING_TESTS.map(t => (
+              <div key={t.subject} className={cn("rounded-xl border p-4 space-y-1.5 hover:shadow-sm transition-shadow", t.color)}>
+                <div className="flex items-center justify-between">
+                  <span className={cn("text-xs font-bold uppercase tracking-wider opacity-75", t.color.split(" ").find(c => c.startsWith("text-")))}>
+                    {t.daysLeft}d left
+                  </span>
+                </div>
+                <p className="font-bold text-sm leading-tight">{t.subject}</p>
+                <p className="text-xs text-muted-foreground leading-snug">{t.topic}</p>
+                <p className="text-xs font-medium">{t.date}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── 3. Upcoming Class Tests ──────────────────────────────────── */}
       <section className="py-10 border-b">
         <div className="container mx-auto px-4 sm:px-6 max-w-6xl">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-2">
-              <CalendarCheck className="h-5 w-5 text-primary" />
-              <h2 className="text-xl font-bold">Upcoming Class Tests</h2>
-            </div>
-            <Link href="/student">
-              <Button variant="ghost" size="sm" className="gap-1.5 text-xs text-muted-foreground">
-                Open Student View <ChevronRight className="h-3.5 w-3.5" />
-              </Button>
-            </Link>
+          <div className="text-center mb-6">
+            <Badge className="bg-amber-500/10 text-amber-400 border-amber-500/20 text-xs mb-2">Competitions & Events</Badge>
+            <h2 className="text-xl font-bold">Upcoming contests and workshops</h2>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-            {UPCOMING_TESTS.map((test, i) => {
-              const days = daysUntil(test.date);
-              const urgent = days <= 3;
-              return (
-                <div key={i} className={cn("rounded-xl border p-4 flex flex-col gap-2 transition-all hover:scale-[1.02]", test.bg)}>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xl">{test.icon}</span>
-                    {urgent && (
-                      <Badge className="text-[10px] px-1.5 py-0 bg-red-500/15 text-red-400 border-red-500/30 gap-1">
-                        <AlertCircle className="h-2.5 w-2.5" />Soon
-                      </Badge>
-                    )}
-                  </div>
-                  <div>
-                    <p className={cn("font-bold text-sm leading-tight", test.color)}>{test.subject}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{test.type}</p>
-                  </div>
-                  <div className="mt-auto pt-2 border-t border-border/30">
-                    <p className="text-xs font-semibold text-foreground">{formatDate(test.date)}</p>
-                    <p className={cn("text-xs font-bold", urgent ? "text-red-400" : "text-muted-foreground")}>
-                      {days === 0 ? "Today!" : days === 1 ? "Tomorrow" : `In ${days} days`}
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          <p className="text-xs text-muted-foreground mt-3 flex items-center gap-1.5">
-            <Sparkles className="h-3 w-3" />
-            Use ClassSense's Hearing Support during class to automatically flag test dates mentioned by your teacher.
-          </p>
-        </div>
-      </section>
-
-      {/* ── 4. Feature Cards (NorthSouth 4-column style) ─────────────── */}
-      <section className="py-14">
-        <div className="container mx-auto px-4 sm:px-6 max-w-6xl">
-          <div className="text-center mb-10">
-            <h2 className="text-2xl md:text-3xl font-bold mb-2">What ClassSense Offers</h2>
-            <p className="text-muted-foreground">Everything students and teachers need, built into one platform.</p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-
-            {/* Card 1: Student Tools (Learning Journey) */}
-            <div className="border border-border rounded-2xl bg-card p-6 flex flex-col gap-4 hover:shadow-lg hover:border-blue-500/40 transition-all group">
-              <div className="flex flex-col items-center text-center gap-3">
-                <div className="text-4xl group-hover:scale-110 transition-transform">🎧</div>
-                <h3 className="text-lg font-bold text-blue-400">Student Tools</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Hearing, vision, and cognitive support tools — all on one screen. Live captions, ASL fingerspelling, reading rulers, and focus timers built for real classroom use.
-                </p>
-              </div>
-              <div className="mt-auto space-y-1.5">
-                {["Live speech captions", "ASL sign language", "Reading ruler", "Focus timer"].map(f => (
-                  <div key={f} className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <div className="h-1.5 w-1.5 rounded-full bg-blue-500 shrink-0" />{f}
-                  </div>
-                ))}
-              </div>
-              <Link href="/student">
-                <Button size="sm" variant="ghost" className="w-full gap-1.5 text-blue-400 hover:bg-blue-500/10 mt-2">
-                  Go to Student View <ChevronRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
-            </div>
-
-            {/* Card 2: Contests */}
-            <div className="border border-border rounded-2xl bg-card p-6 flex flex-col gap-4 hover:shadow-lg hover:border-amber-500/40 transition-all group">
-              <div className="flex flex-col items-center text-center gap-3">
-                <div className="text-4xl group-hover:scale-110 transition-transform">🏆</div>
-                <h3 className="text-lg font-bold text-amber-400">Contests</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  ClassSense participates in educational technology contests — building tools that solve real accessibility problems in classrooms.
-                </p>
-              </div>
-              <div className="space-y-2">
-                {CONTESTS.map(c => (
-                  <div key={c.name} className="flex items-start gap-2 text-xs">
-                    <Badge variant="outline" className={cn("text-[10px] px-1.5 py-0 shrink-0 mt-0.5", c.statusColor)}>
-                      {c.level}
-                    </Badge>
-                    <span className="text-muted-foreground leading-tight">{c.name} — {c.date}</span>
-                  </div>
-                ))}
-              </div>
-              <Link href="/about">
-                <Button size="sm" variant="ghost" className="w-full gap-1.5 text-amber-400 hover:bg-amber-500/10 mt-auto">
-                  Learn More <ChevronRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
-            </div>
-
-            {/* Card 3: Prizes & Prep (Contest Prep) */}
-            <div className="border border-border rounded-2xl bg-card p-6 flex flex-col gap-4 hover:shadow-lg hover:border-green-500/40 transition-all group">
-              <div className="flex flex-col items-center text-center gap-3">
-                <div className="text-4xl group-hover:scale-110 transition-transform">🥇</div>
-                <h3 className="text-lg font-bold text-green-400">Prizes & Prep</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Top placements in software and technology competitions come with scholarships and recognition. ClassSense competes by solving a problem that genuinely matters.
-                </p>
-              </div>
-              <div className="space-y-2">
-                {[
-                  { place: "1st Place", award: "$2,000 Scholarship", icon: "🥇" },
-                  { place: "2nd Place", award: "$1,000 Scholarship", icon: "🥈" },
-                  { place: "3rd Place", award: "$500 Scholarship",   icon: "🥉" },
-                  { place: "All Finalists", award: "National Recognition", icon: "⭐" },
-                ].map(p => (
-                  <div key={p.place} className="flex items-center justify-between text-xs bg-muted/30 rounded-lg px-2.5 py-1.5 border border-border/40">
-                    <span className="flex items-center gap-1.5">
-                      <span>{p.icon}</span>
-                      <span className="font-semibold text-foreground">{p.place}</span>
-                    </span>
-                    <span className="text-muted-foreground">{p.award}</span>
-                  </div>
-                ))}
-              </div>
-              <Link href="/about">
-                <Button size="sm" variant="ghost" className="w-full gap-1.5 text-green-400 hover:bg-green-500/10 mt-auto">
-                  Our Mission <ChevronRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
-            </div>
-
-            {/* Card 4: Teacher Dashboard (replaces Webinars & Workshops) */}
-            <div className="border border-border rounded-2xl bg-card p-6 flex flex-col gap-4 hover:shadow-lg hover:border-indigo-500/40 transition-all group">
-              <div className="flex flex-col items-center text-center gap-3">
-                <div className="text-4xl group-hover:scale-110 transition-transform">📡</div>
-                <h3 className="text-lg font-bold text-indigo-400">Teacher Dashboard</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Teachers get a live confusion meter, signal feed, and class discussion board. Know when students are lost — before anyone falls behind.
-                </p>
-              </div>
-              <div className="mt-auto space-y-1.5">
-                {["Live confusion meter", "Per-signal breakdown", "Class discussion board", "Student question flags"].map(f => (
-                  <div key={f} className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <div className="h-1.5 w-1.5 rounded-full bg-indigo-500 shrink-0" />{f}
-                  </div>
-                ))}
-              </div>
-              <Link href="/teacher">
-                <Button size="sm" variant="ghost" className="w-full gap-1.5 text-indigo-400 hover:bg-indigo-500/10 mt-2">
-                  Open Dashboard <ChevronRight className="h-3.5 w-3.5" />
-                </Button>
-              </Link>
-            </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {CONTESTS.map(c => (
+              <a
+                key={c.name}
+                href={c.url}
+                target={c.url !== "#" ? "_blank" : undefined}
+                rel="noopener noreferrer"
+                className={cn("block border rounded-2xl p-5 space-y-2 hover:shadow-md transition-all hover:-translate-y-0.5", c.bg)}
+              >
+                <div className={cn("text-xs font-bold uppercase tracking-wider", c.color)}>{c.date}</div>
+                <p className="font-bold text-sm leading-snug">{c.name}</p>
+                <p className="text-xs text-muted-foreground">📍 {c.location}</p>
+              </a>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* ── 5. Problem / Mission statement ───────────────────────────── */}
-      <section className="py-12 border-t bg-muted/20">
+      <section className="py-14 border-t">
         <div className="container mx-auto px-4 sm:px-6 max-w-6xl">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-            <div className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div className="space-y-5">
               <Badge className="bg-red-500/10 text-red-400 border-red-500/20 text-xs">The Problem We Solve</Badge>
               <h2 className="text-2xl md:text-3xl font-bold leading-tight">
                 Classrooms weren't built for <span className="text-primary">every student.</span>
@@ -512,7 +314,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── 6. Testimonials ──────────────────────────────────────────── */}
       <section className="py-14 border-t">
         <div className="container mx-auto px-4 sm:px-6 max-w-6xl">
           <div className="text-center mb-10">
@@ -523,7 +324,6 @@ export default function Home() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
-            {/* Testimonial 1 — Hearing Support */}
             <div className="bg-card border rounded-2xl p-6 flex flex-col gap-4 hover:shadow-md transition-shadow">
               <div className="text-5xl font-serif text-primary/20 leading-none select-none">"</div>
               <p className="text-foreground leading-relaxed -mt-4">
@@ -541,7 +341,6 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Testimonial 2 — Vision Support */}
             <div className="bg-card border rounded-2xl p-6 flex flex-col gap-4 hover:shadow-md transition-shadow">
               <div className="text-5xl font-serif text-primary/20 leading-none select-none">"</div>
               <p className="text-foreground leading-relaxed -mt-4">
@@ -559,7 +358,6 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Testimonial 3 — Focus Tools */}
             <div className="bg-card border rounded-2xl p-6 flex flex-col gap-4 hover:shadow-md transition-shadow">
               <div className="text-5xl font-serif text-primary/20 leading-none select-none">"</div>
               <p className="text-foreground leading-relaxed -mt-4">
@@ -577,7 +375,6 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Testimonial 4 — Teacher */}
             <div className="bg-card border rounded-2xl p-6 flex flex-col gap-4 hover:shadow-md transition-shadow">
               <div className="text-5xl font-serif text-primary/20 leading-none select-none">"</div>
               <p className="text-foreground leading-relaxed -mt-4">
@@ -599,7 +396,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── 7. CTA Footer Banner ─────────────────────────────────────── */}
       <section className="py-14 border-t bg-gradient-to-br from-primary/5 via-background to-indigo-500/5">
         <div className="container mx-auto px-4 sm:px-6 max-w-3xl text-center space-y-5">
           <div className="flex justify-center">

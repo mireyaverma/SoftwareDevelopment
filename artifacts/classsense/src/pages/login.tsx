@@ -65,7 +65,6 @@ export default function LoginPage() {
     <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4 py-12">
       <div className="w-full max-w-lg space-y-8">
 
-        {/* Logo */}
         <div className="flex flex-col items-center gap-3">
           <img
             src={theme === "dark" ? "/logo-dark.png" : "/logo.png"}
@@ -77,10 +76,8 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* Card */}
         <div className="border border-border rounded-2xl bg-card shadow-xl overflow-hidden">
 
-          {/* Tabs */}
           <div className="flex border-b border-border">
             {(["signin", "signup"] as Tab[]).map(t => (
               <button
@@ -100,7 +97,6 @@ export default function LoginPage() {
 
           <div className="p-6 space-y-5">
 
-            {/* Role selector */}
             <div className="space-y-2">
               <Label className="text-sm font-medium">I am a…</Label>
               <div className="grid grid-cols-2 gap-3">
@@ -129,10 +125,8 @@ export default function LoginPage() {
 
             <form onSubmit={handleSubmit} className="space-y-4">
 
-              {/* ── Sign-up only fields ── */}
               {tab === "signup" && (
                 <>
-                  {/* First + Last name */}
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <Label htmlFor="firstName">First Name</Label>
@@ -162,7 +156,6 @@ export default function LoginPage() {
                     </div>
                   </div>
 
-                  {/* School */}
                   <div className="space-y-1.5">
                     <Label htmlFor="school">School Name</Label>
                     <div className="relative">
@@ -179,7 +172,6 @@ export default function LoginPage() {
                     </div>
                   </div>
 
-                  {/* Phone */}
                   <div className="space-y-1.5">
                     <Label htmlFor="phone">
                       Phone Number <span className="text-muted-foreground font-normal text-xs">(optional)</span>
@@ -198,12 +190,10 @@ export default function LoginPage() {
                     </div>
                   </div>
 
-                  {/* Divider */}
                   <div className="border-t border-border/60 pt-1" />
                 </>
               )}
 
-              {/* Email */}
               <div className="space-y-1.5">
                 <Label htmlFor="email">Email</Label>
                 <Input
@@ -217,7 +207,6 @@ export default function LoginPage() {
                 />
               </div>
 
-              {/* Password */}
               <div className="space-y-1.5">
                 <Label htmlFor="password">Password</Label>
                 <div className="relative">
@@ -255,7 +244,6 @@ export default function LoginPage() {
               </Button>
             </form>
 
-            {/* Switch tab hint */}
             <p className="text-center text-xs text-muted-foreground">
               {tab === "signin"
                 ? <>No account? <button onClick={() => { setTab("signup"); resetSignup(); }} className="text-primary hover:underline font-medium">Create one free</button></>
@@ -265,7 +253,6 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Preview Mode */}
         <div className="border border-border/60 rounded-2xl bg-card/50 p-5 text-center space-y-3">
           <div className="flex items-center justify-center gap-2">
             <Sparkles className="h-4 w-4 text-amber-400" />

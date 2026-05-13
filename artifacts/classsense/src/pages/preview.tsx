@@ -16,7 +16,6 @@ function loadSignals(): StudentSignal[] {
   try { return JSON.parse(localStorage.getItem(SIGNALS_KEY) ?? "[]"); } catch { return []; }
 }
 
-// ── Mini Teacher Widget ──────────────────────────────────────────────────────
 function MiniTeacherDashboard() {
   const [signals, setSignals] = useState<StudentSignal[]>(loadSignals);
 
@@ -46,7 +45,6 @@ function MiniTeacherDashboard() {
   return (
     <div className="space-y-4">
       <div className="flex gap-4 items-center">
-        {/* Mini donut */}
         <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
           <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
             <circle cx="50" cy="50" r={radius} stroke="currentColor" strokeWidth="10" fill="transparent" className="text-muted/40" />
@@ -59,7 +57,6 @@ function MiniTeacherDashboard() {
             <span className="text-[9px] text-muted-foreground">need help</span>
           </div>
         </div>
-        {/* Signal grid */}
         <div className="grid grid-cols-2 gap-2 flex-1">
           {(Object.keys(SIGNAL_CONFIG) as SignalType[]).map(type => {
             const cfg = SIGNAL_CONFIG[type];
@@ -76,7 +73,6 @@ function MiniTeacherDashboard() {
         </div>
       </div>
 
-      {/* Recent signals */}
       {signals.length > 0 && (
         <div className="max-h-36 overflow-y-auto space-y-1">
           {[...signals].reverse().slice(0, 8).map(sig => {
@@ -102,7 +98,6 @@ function MiniTeacherDashboard() {
   );
 }
 
-// ── Main Preview Page ────────────────────────────────────────────────────────
 export default function PreviewPage() {
   const [activeTab, setActiveTab] = useState<PreviewTab>("student");
   const [lastSent, setLastSent] = useState<SignalType | null>(null);
@@ -130,7 +125,6 @@ export default function PreviewPage() {
     <div className="w-full py-8 px-4 sm:px-6">
       <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in">
 
-        {/* Header */}
         <div className="text-center space-y-3 max-w-2xl mx-auto">
           <Badge className="bg-amber-500/15 text-amber-400 border-amber-500/30 text-xs px-3 py-1">Preview Mode</Badge>
           <h1 className="text-4xl font-bold">See ClassSense in Action</h1>
@@ -156,7 +150,6 @@ export default function PreviewPage() {
           </div>
         </div>
 
-        {/* Mobile tab switcher */}
         <div className="flex lg:hidden border border-border rounded-xl overflow-hidden">
           {(["student", "teacher"] as PreviewTab[]).map(t => (
             <button
@@ -173,10 +166,8 @@ export default function PreviewPage() {
           ))}
         </div>
 
-        {/* Split layout */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-          {/* ── Student Side ─────────────────────────────────────────── */}
           <div className={cn("space-y-4", activeTab === "teacher" ? "hidden lg:block" : "")}>
             <div className="flex items-center gap-3">
               <div className="p-2 bg-blue-500/10 rounded-lg"><BookOpen className="h-5 w-5 text-blue-500" /></div>
@@ -186,10 +177,8 @@ export default function PreviewPage() {
               </div>
             </div>
 
-            {/* Dashboard panel */}
             <DashboardPanel mode="student" />
 
-            {/* Feature list */}
             <Card className="border-blue-500/20 bg-card/60">
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Accessibility Tools</CardTitle>
@@ -207,7 +196,6 @@ export default function PreviewPage() {
               </CardContent>
             </Card>
 
-            {/* Live feedback demo */}
             <Card className="border-indigo-500/20 bg-card/60">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base flex items-center gap-2">
@@ -248,7 +236,6 @@ export default function PreviewPage() {
             </Card>
           </div>
 
-          {/* ── Teacher Side ─────────────────────────────────────────── */}
           <div className={cn("space-y-4", activeTab === "student" ? "hidden lg:block" : "")}>
             <div className="flex items-center gap-3">
               <div className="p-2 bg-indigo-500/10 rounded-lg"><GraduationCap className="h-5 w-5 text-indigo-500" /></div>
@@ -258,7 +245,6 @@ export default function PreviewPage() {
               </div>
             </div>
 
-            {/* Dashboard panel */}
             <DashboardPanel mode="teacher" />
 
             <Card className="border-indigo-500/20 bg-card/60">
@@ -279,7 +265,6 @@ export default function PreviewPage() {
               </CardContent>
             </Card>
 
-            {/* Teacher features */}
             <Card className="border-indigo-500/20 bg-card/60">
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Dashboard Features</CardTitle>

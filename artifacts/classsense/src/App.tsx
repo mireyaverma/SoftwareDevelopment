@@ -22,7 +22,6 @@ import PreviewPage   from "@/pages/preview";
 
 const queryClient = new QueryClient();
 
-// ── Reading ruler ─────────────────────────────────────────────────────────
 function ReadingRuler() {
   const [y, setY]       = useState(0);
   const [active, setActive] = useState(() => localStorage.getItem("classsense-reading-ruler") === "true");
@@ -49,7 +48,6 @@ function ReadingRuler() {
   );
 }
 
-// ── Auth guard ────────────────────────────────────────────────────────────
 const PUBLIC_PATHS = ["/login", "/preview", "/about", "/", "/student", "/teacher", "/settings", "/hearing", "/vision", "/cognitive"];
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
@@ -61,7 +59,6 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-// ── Role guard — logged-in users can't access the other role's view ────────
 function RoleGuard({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [location] = useLocation();
@@ -72,7 +69,6 @@ function RoleGuard({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-// ── Router ────────────────────────────────────────────────────────────────
 function Router() {
   return (
     <AuthGuard>
@@ -95,7 +91,6 @@ function Router() {
   );
 }
 
-// ── App ───────────────────────────────────────────────────────────────────
 function App() {
   return (
     <ThemeProvider defaultTheme="light" storageKey="classsense-theme">

@@ -66,7 +66,6 @@ export default function StudentView() {
     <div className="w-full py-8 px-4 sm:px-6 animate-in fade-in">
       <div className="max-w-5xl mx-auto space-y-8">
 
-        {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold mb-1">
@@ -82,10 +81,8 @@ export default function StudentView() {
           </div>
         </div>
 
-        {/* ── Dashboard Panel ───────────────────────────────────── */}
         <DashboardPanel mode="student" />
 
-        {/* ── Tool Selector ─────────────────────────────────────── */}
         <div>
           <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
             Select Accessibility Tool
@@ -124,7 +121,6 @@ export default function StudentView() {
           </div>
         </div>
 
-        {/* ── Selected Tool Panel ───────────────────────────────── */}
         <div className={cn(
           "rounded-2xl border-2 overflow-hidden transition-colors",
           TOOLS.find(t => t.id === activeTool)?.border ?? "border-border"
@@ -143,20 +139,16 @@ export default function StudentView() {
           {activeTool === "cognitive" && <CognitiveSupport />}
         </div>
 
-        {/* ── Teacher Communication ─────────────────────────────── */}
         <div className="space-y-4">
           <div className="flex items-center gap-2 pb-1 border-b border-border/40">
             <Users className="h-5 w-5 text-muted-foreground" />
             <h2 className="text-lg font-semibold">Teacher Communication</h2>
           </div>
 
-          {/* Discussion board */}
           <Discussion mode="student" />
 
-          {/* Course Hub */}
           <CourseHub mode="student" />
 
-          {/* Quick signals */}
           <Card className="border-indigo-500/20 bg-card/60 backdrop-blur-sm">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">

@@ -10,19 +10,17 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-// ── Types ─────────────────────────────────────────────────────────────────────
 type DashTab = "calendar" | "notes" | "events";
 type DashMode = "student" | "teacher";
 
 interface CalEvent {
   id: string;
   title: string;
-  date: string;        // "YYYY-MM-DD"
+  date: string;
   type: "competition" | "workshop" | "deadline" | "meeting" | "test" | "reminder";
   done: boolean;
 }
 
-// ── Seed data ─────────────────────────────────────────────────────────────────
 const TODAY = new Date();
 const fmtDate = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (d: Date, n: number) => { const r = new Date(d); r.setDate(r.getDate() + n); return r; };
@@ -56,7 +54,6 @@ const TEACHER_SEED: CalEvent[] = [
   { id: "t6", title: "Grade Lab Reports",            date: fmtDate(addDays(TODAY,  5)), type: "deadline",  done: false },
 ];
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
 const TYPE_CONFIG: Record<CalEvent["type"], { icon: React.ReactNode; color: string; label: string }> = {
   competition: { icon: <Trophy className="h-3.5 w-3.5" />,       color: "text-amber-400 bg-amber-500/10 border-amber-500/30",   label: "Competition"  },
   workshop:    { icon: <Megaphone className="h-3.5 w-3.5" />,    color: "text-teal-400 bg-teal-500/10 border-teal-500/30",      label: "Workshop"     },
@@ -88,7 +85,6 @@ function fmtDisplayDate(dateStr: string) {
   });
 }
 
-// ── Mini Calendar Strip ───────────────────────────────────────────────────────
 function CalendarStrip({ events }: { events: CalEvent[] }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(TODAY, i));
 
@@ -122,7 +118,6 @@ function CalendarStrip({ events }: { events: CalEvent[] }) {
   );
 }
 
-// ── Event List ────────────────────────────────────────────────────────────────
 function EventList({
   events,
   onToggle,
@@ -198,7 +193,6 @@ function EventList({
   );
 }
 
-// ── Add Event Form ────────────────────────────────────────────────────────────
 function AddEventForm({
   mode,
   onAdd,
@@ -262,7 +256,6 @@ function AddEventForm({
   );
 }
 
-// ── Notes Panel ───────────────────────────────────────────────────────────────
 function NotesPanel({ storageKey }: { storageKey: string }) {
   const [text, setText] = useState(() => localStorage.getItem(storageKey) ?? "");
 
@@ -289,7 +282,6 @@ function NotesPanel({ storageKey }: { storageKey: string }) {
   );
 }
 
-// ── Main Export ───────────────────────────────────────────────────────────────
 export function DashboardPanel({ mode }: { mode: DashMode }) {
   const eventsKey = `classsense-events-${mode}`;
   const notesKey  = `classsense-notes-${mode}`;
@@ -353,7 +345,6 @@ export function DashboardPanel({ mode }: { mode: DashMode }) {
           </div>
         </div>
 
-        {/* Tab bar */}
         <div className="flex gap-1 mt-3 bg-muted/40 rounded-lg p-0.5">
           {TABS.map(t => (
             <button
@@ -374,12 +365,10 @@ export function DashboardPanel({ mode }: { mode: DashMode }) {
 
       <CardContent className="pt-4 space-y-4">
 
-        {/* ── Calendar tab ── */}
         {tab === "calendar" && (
           <div className="space-y-4">
             <CalendarStrip events={events} />
 
-            {/* Next up */}
             {upcoming.slice(0, 3).map(ev => {
               const cfg = TYPE_CONFIG[ev.type];
               const days = daysUntil(ev.date);
@@ -404,10 +393,8 @@ export function DashboardPanel({ mode }: { mode: DashMode }) {
           </div>
         )}
 
-        {/* ── Notes tab ── */}
         {tab === "notes" && <NotesPanel storageKey={notesKey} />}
 
-        {/* ── Events/Deadlines tab ── */}
         {tab === "events" && (
           <div className="space-y-3">
             <EventList events={events} onToggle={toggleEvent} onDelete={deleteEvent} />

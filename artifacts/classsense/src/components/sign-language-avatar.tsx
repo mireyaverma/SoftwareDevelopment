@@ -63,7 +63,6 @@ function HandShape({ letter, pulse }: { letter: string; pulse: boolean }) {
   ];
   return (
     <div className={cn("relative w-28 h-44 select-none transition-transform duration-150", pulse ? "scale-110" : "scale-100")}>
-      {/* Fingers */}
       <div className="absolute bottom-[3.5rem] left-1/2 -translate-x-1/2 flex gap-1.5 items-end">
         {fingers.map(f => (
           <div
@@ -73,9 +72,7 @@ function HandShape({ letter, pulse }: { letter: string; pulse: boolean }) {
           />
         ))}
       </div>
-      {/* Palm */}
       <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-[5.5rem] h-[3.5rem] bg-amber-300 dark:bg-amber-600 rounded-2xl" />
-      {/* Thumb */}
       <div
         className="absolute bg-amber-300 dark:bg-amber-600 rounded-full transition-all duration-300"
         style={{
@@ -90,7 +87,6 @@ function HandShape({ letter, pulse }: { letter: string; pulse: boolean }) {
   );
 }
 
-// ── Component ────────────────────────────────────────────────────────────────
 interface SignLanguageAvatarProps {
   transcript: string;
 }
@@ -110,7 +106,6 @@ export function SignLanguageAvatar({ transcript }: SignLanguageAvatarProps) {
   const letterIdxRef   = useRef(0);
   const lettersRef     = useRef<string[]>([]);
 
-  // ── Watch transcript for new words ────────────────────────────────────
   useEffect(() => {
     const newPart = transcript.slice(prevLenRef.current);
     prevLenRef.current = transcript.length;
@@ -119,7 +114,6 @@ export function SignLanguageAvatar({ transcript }: SignLanguageAvatarProps) {
     if (words.length > 0) setWordQueue(prev => [...prev, ...words].slice(-60));
   }, [transcript]);
 
-  // ── Drive letter-by-letter animation ─────────────────────────────────
   useEffect(() => {
     if (intervalRef.current) clearInterval(intervalRef.current);
     if (!isPlaying || wordQueue.length === 0 || currentWordIdx >= wordQueue.length) return;
@@ -166,7 +160,6 @@ export function SignLanguageAvatar({ transcript }: SignLanguageAvatarProps) {
 
   return (
     <div className="border border-teal-500/20 rounded-xl bg-card/60 backdrop-blur-sm overflow-hidden">
-      {/* Header */}
       <div className="flex items-center justify-between p-4 border-b border-border/30">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-teal-500/10 rounded-lg text-xl">🤟</div>
@@ -197,10 +190,8 @@ export function SignLanguageAvatar({ transcript }: SignLanguageAvatarProps) {
         </div>
       </div>
 
-      {/* Body */}
       <div className="p-5">
         <div className="flex flex-col md:flex-row gap-6 items-center">
-          {/* Hand avatar + letter */}
           <div className="flex flex-col items-center gap-3 shrink-0">
             {isIdle ? (
               <>
@@ -221,9 +212,7 @@ export function SignLanguageAvatar({ transcript }: SignLanguageAvatarProps) {
             )}
           </div>
 
-          {/* Info panel */}
           <div className="flex-1 w-full space-y-4">
-            {/* Current word progress */}
             {!isIdle && (
               <div className="space-y-2">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -247,7 +236,6 @@ export function SignLanguageAvatar({ transcript }: SignLanguageAvatarProps) {
                   </div>
                 </div>
 
-                {/* Letter progress bar */}
                 <div className="h-1.5 bg-muted rounded-full overflow-hidden">
                   <div
                     className="h-full bg-teal-500 rounded-full transition-all duration-300"
@@ -266,7 +254,6 @@ export function SignLanguageAvatar({ transcript }: SignLanguageAvatarProps) {
               </div>
             )}
 
-            {/* Upcoming words queue */}
             {wordQueue.slice(currentWordIdx + 1).length > 0 && (
               <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1.5 flex items-center gap-1">
@@ -285,7 +272,6 @@ export function SignLanguageAvatar({ transcript }: SignLanguageAvatarProps) {
               </div>
             )}
 
-            {/* Speed control */}
             <div className="flex items-center gap-3 pt-1">
               <span className="text-xs text-muted-foreground shrink-0">Signing speed</span>
               <Slider value={speed} onValueChange={setSpeed} min={0.5} max={4} step={0.5} className="flex-1" />
@@ -294,7 +280,6 @@ export function SignLanguageAvatar({ transcript }: SignLanguageAvatarProps) {
               </span>
             </div>
 
-            {/* ASL learning note */}
             <p className="text-xs text-muted-foreground/60 border-t border-border/30 pt-2">
               Showing American Sign Language (ASL) fingerspelling. Each letter maps to a specific handshape.
             </p>

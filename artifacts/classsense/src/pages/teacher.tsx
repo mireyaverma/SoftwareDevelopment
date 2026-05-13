@@ -110,7 +110,6 @@ export default function TeacherDashboard() {
     <div className="w-full py-8 px-4 sm:px-6 md:py-12">
       <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in">
 
-        {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b pb-4">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-indigo-500/10 rounded-lg">
@@ -155,10 +154,8 @@ export default function TeacherDashboard() {
           </div>
         </div>
 
-        {/* ── Teacher Planner ─────────────────────────────────────── */}
         <DashboardPanel mode="teacher" />
 
-        {/* ── Confusion Meter + Signal Breakdown ─────────────────── */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <Card className="md:col-span-1 border-indigo-500/20 bg-card/80 backdrop-blur">
             <CardHeader className="pb-2">
@@ -221,7 +218,6 @@ export default function TeacherDashboard() {
           </Card>
         </div>
 
-        {/* ── Live Signal Feed ────────────────────────────────────── */}
         <Card className="border-indigo-500/20 bg-card/80 backdrop-blur">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
@@ -262,10 +258,8 @@ export default function TeacherDashboard() {
           </CardContent>
         </Card>
 
-        {/* ── Class Discussion ────────────────────────────────────── */}
         <Discussion mode="teacher" />
 
-        {/* ── Course Hub ──────────────────────────────────────────── */}
         <CourseHub mode="teacher" />
 
       </div>

@@ -1,472 +1,434 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
-  Mic, Download, Languages, Globe, Check, ChevronsUpDown,
-  Focus, X, BookOpen, Send, Sparkles,
+  Mic, MicOff, Download, Languages,
+  Tag, BellRing, CheckCircle2, Globe,
+  ChevronDown, ChevronUp, Loader2, ChevronsUpDown, Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Command, CommandEmpty, CommandGroup, CommandInput,
-  CommandItem, CommandList,
-} from "@/components/ui/command";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { SpeechTranscription } from "@/components/speech-transcription";
 import { SignLanguageAvatar } from "@/components/sign-language-avatar";
-import { sendSignal, SIGNAL_CONFIG, type SignalType } from "@/pages/teacher";
 
-const INPUT_LANGUAGES = [
-  { label: "English (US)", value: "en-US", code: "en" },
-  { label: "English (UK)", value: "en-GB", code: "en" },
-  { label: "Spanish (Spain)", value: "es-ES", code: "es" },
-  { label: "Spanish (Mexico)", value: "es-MX", code: "es" },
-  { label: "French", value: "fr-FR", code: "fr" },
-  { label: "German", value: "de-DE", code: "de" },
-  { label: "Portuguese (Brazil)", value: "pt-BR", code: "pt" },
-  { label: "Portuguese (Portugal)", value: "pt-PT", code: "pt" },
-  { label: "Italian", value: "it-IT", code: "it" },
-  { label: "Dutch", value: "nl-NL", code: "nl" },
-  { label: "Russian", value: "ru-RU", code: "ru" },
-  { label: "Polish", value: "pl-PL", code: "pl" },
-  { label: "Turkish", value: "tr-TR", code: "tr" },
-  { label: "Arabic", value: "ar-SA", code: "ar" },
-  { label: "Hindi", value: "hi-IN", code: "hi" },
-  { label: "Bengali", value: "bn-IN", code: "bn" },
-  { label: "Urdu", value: "ur-PK", code: "ur" },
-  { label: "Swahili", value: "sw-KE", code: "sw" },
-  { label: "Japanese", value: "ja-JP", code: "ja" },
-  { label: "Korean", value: "ko-KR", code: "ko" },
-  { label: "Chinese (Simplified)", value: "zh-CN", code: "zh" },
-  { label: "Chinese (Traditional)", value: "zh-TW", code: "zh" },
-  { label: "Vietnamese", value: "vi-VN", code: "vi" },
-  { label: "Thai", value: "th-TH", code: "th" },
-  { label: "Indonesian", value: "id-ID", code: "id" },
-  { label: "Malay", value: "ms-MY", code: "ms" },
-  { label: "Tagalog", value: "fil-PH", code: "tl" },
-  { label: "Ukrainian", value: "uk-UA", code: "uk" },
-  { label: "Greek", value: "el-GR", code: "el" },
-  { label: "Swedish", value: "sv-SE", code: "sv" },
-];
-
-const TARGET_LANGUAGES = [
-  { label: "English", code: "en" },
-  { label: "Spanish", code: "es" },
-  { label: "French", code: "fr" },
-  { label: "German", code: "de" },
-  { label: "Portuguese", code: "pt" },
-  { label: "Italian", code: "it" },
-  { label: "Dutch", code: "nl" },
-  { label: "Russian", code: "ru" },
-  { label: "Polish", code: "pl" },
-  { label: "Turkish", code: "tr" },
-  { label: "Arabic", code: "ar" },
-  { label: "Hindi", code: "hi" },
-  { label: "Bengali", code: "bn" },
-  { label: "Urdu", code: "ur" },
-  { label: "Swahili", code: "sw" },
-  { label: "Japanese", code: "ja" },
-  { label: "Korean", code: "ko" },
-  { label: "Chinese (Simplified)", code: "zh" },
-  { label: "Vietnamese", code: "vi" },
-  { label: "Thai", code: "th" },
-  { label: "Indonesian", code: "id" },
-  { label: "Malay", code: "ms" },
-  { label: "Tagalog", code: "tl" },
-  { label: "Ukrainian", code: "uk" },
-  { label: "Greek", code: "el" },
-  { label: "Swedish", code: "sv" },
-  { label: "Norwegian", code: "no" },
-  { label: "Danish", code: "da" },
-  { label: "Finnish", code: "fi" },
-  { label: "Hebrew", code: "he" },
-];
-
-// ── Classroom trigger phrases ─────────────────────────────────────────────
-interface ClassroomTrigger {
-  patterns: string[];
-  type: string;
-  label: string;
-  emoji: string;
-  badgeClass: string;
+interface Annotation {
+  word: string;
+  type: "keyword" | "assignment" | "test" | "deadline" | "important" | "classroom";
+  tip?: string;
 }
 
-const CLASSROOM_TRIGGERS: ClassroomTrigger[] = [
-  { patterns: ["on the test","will be on the test","going to be on","this is on the test","on your test"], type:"test",       label:"On The Test",  emoji:"📝", badgeClass:"bg-red-500/15 border-red-500/30 text-red-400" },
-  { patterns: ["homework","for homework","home assignment","due tomorrow","due tonight","due monday","due tuesday","due wednesday","due thursday","due friday"], type:"homework",  label:"Homework",    emoji:"📚", badgeClass:"bg-yellow-500/15 border-yellow-500/30 text-yellow-400" },
-  { patterns: ["quiz","pop quiz","quiz friday","quiz monday","quiz tomorrow"],       type:"quiz",       label:"Quiz",         emoji:"✏️", badgeClass:"bg-orange-500/15 border-orange-500/30 text-orange-400" },
-  { patterns: ["exam","midterm","final exam","final test"],                          type:"exam",       label:"Exam",         emoji:"🎓", badgeClass:"bg-rose-500/15 border-rose-500/30 text-rose-400" },
-  { patterns: ["important","pay attention","this is key","key concept","critical point","make sure you know"], type:"important", label:"Important", emoji:"⭐", badgeClass:"bg-blue-500/15 border-blue-500/30 text-blue-400" },
-  { patterns: ["remember","don't forget","make note","write this down","note this"], type:"reminder",   label:"Reminder",     emoji:"🔔", badgeClass:"bg-green-500/15 border-green-500/30 text-green-400" },
-  { patterns: ["assignment","submit","turn in","due date","deadline","hand in"],     type:"assignment", label:"Assignment",   emoji:"📋", badgeClass:"bg-purple-500/15 border-purple-500/30 text-purple-400" },
-  { patterns: ["study guide","study for","chapters","chapter"],                      type:"study",      label:"Study This",   emoji:"📖", badgeClass:"bg-cyan-500/15 border-cyan-500/30 text-cyan-400" },
+const KEYWORD_RULES: { pattern: RegExp; type: Annotation["type"]; tip: string }[] = [
+  { pattern: /\b(homework|assignment|due|submit|turn\s+in|hand\s+in)\b/i, type: "assignment", tip: "Assignment mentioned" },
+  { pattern: /\b(test|quiz|exam|midterm|final)\b/i,                        type: "test",       tip: "Test or exam mentioned" },
+  { pattern: /\b(deadline|by\s+friday|by\s+monday|by\s+tomorrow|by\s+end\s+of\s+week)\b/i, type: "deadline", tip: "Deadline mentioned" },
+  { pattern: /\b(important|remember|note|key\s+point|essential|critical|crucial|this\s+will\s+be\s+on)\b/i, type: "important", tip: "Key point" },
+  { pattern: /\b(everyone|class|listen\s+up|attention|heads\s+up|by\s+the\s+way|quick\s+announcement)\b/i, type: "classroom", tip: "Class-wide announcement" },
 ];
 
-interface ClassroomAlert {
-  id: string; type: string; label: string; emoji: string; badgeClass: string;
-  sentence: string; timestamp: Date;
-}
+const CLASSROOM_PHRASES = [
+  { pattern: /\b(emergency|fire\s+drill|lock\s*down|evacuate|shelter\s+in\s+place)\b/i, label: "🚨 Emergency Alert",  cls: "bg-red-500/15 border-red-500/40 text-red-400"    },
+  { pattern: /\b(please\s+be\s+quiet|settle\s+down|eyes\s+up|attention|listen\s+up|class!)\b/i, label: "🔔 Attention Needed", cls: "bg-amber-500/15 border-amber-500/40 text-amber-400" },
+  { pattern: /\b(pack\s+up|time\s+to\s+go|class\s+is\s+dismissed|you\s+are\s+dismissed|bell|end\s+of\s+class)\b/i, label: "🎒 Class Dismissed",  cls: "bg-green-500/15 border-green-500/40 text-green-400"  },
+  { pattern: /\b(good\s+morning|good\s+afternoon|welcome\s+(back\s+)?class|hello\s+everyone|let'?s\s+(get\s+)?start)\b/i, label: "👋 Class Starting",  cls: "bg-blue-500/15 border-blue-500/40 text-blue-400"  },
+  { pattern: /\b(quiz\s+time|take\s+out\s+your\s+(paper|pencil|pen)|no\s+(talking|phones|devices|notes))\b/i, label: "📋 Quiz / Silent Work", cls: "bg-purple-500/15 border-purple-500/40 text-purple-400" },
+];
 
-// ── Language Combobox ─────────────────────────────────────────────────────
-function LanguageCombobox({ value, onChange, options, placeholder = "Search language...", "data-testid": testId }: {
-  value: string; onChange: (val: string) => void;
-  options: { label: string; value?: string; code?: string }[];
-  placeholder?: string; "data-testid"?: string;
+const LANGUAGES = [
+  { id: "en-US", flag: "🇺🇸", label: "English (US)" },
+  { id: "en-GB", flag: "🇬🇧", label: "English (UK)" },
+  { id: "es-ES", flag: "🇪🇸", label: "Spanish" },
+  { id: "fr-FR", flag: "🇫🇷", label: "French" },
+  { id: "de-DE", flag: "🇩🇪", label: "German" },
+  { id: "zh-CN", flag: "🇨🇳", label: "Chinese (Simplified)" },
+  { id: "ja-JP", flag: "🇯🇵", label: "Japanese" },
+  { id: "ko-KR", flag: "🇰🇷", label: "Korean" },
+  { id: "ar-SA", flag: "🇸🇦", label: "Arabic" },
+  { id: "pt-BR", flag: "🇧🇷", label: "Portuguese (Brazil)" },
+  { id: "hi-IN", flag: "🇮🇳", label: "Hindi" },
+  { id: "ru-RU", flag: "🇷🇺", label: "Russian" },
+  { id: "it-IT", flag: "🇮🇹", label: "Italian" },
+  { id: "nl-NL", flag: "🇳🇱", label: "Dutch" },
+  { id: "pl-PL", flag: "🇵🇱", label: "Polish" },
+];
+
+function LanguageCombobox({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  const selectedLabel = options.find(o => (o.value ?? o.code) === value)?.label ?? "Select…";
+  const [query, setQuery] = useState("");
+  const ref = useRef<HTMLDivElement>(null);
+
+  const selected = LANGUAGES.find(l => l.id === value);
+  const filtered = query
+    ? LANGUAGES.filter(l => l.label.toLowerCase().includes(query.toLowerCase()))
+    : LANGUAGES;
+
+  useEffect(() => {
+    const handle = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", handle);
+    return () => document.removeEventListener("mousedown", handle);
+  }, []);
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button variant="outline" role="combobox" aria-expanded={open}
-          className="w-full justify-between font-normal" data-testid={testId}>
-          <span className="truncate">{selectedLabel}</span>
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-[240px] p-0" align="start">
-        <Command>
-          <CommandInput placeholder={placeholder} />
-          <CommandList>
-            <CommandEmpty>No language found.</CommandEmpty>
-            <CommandGroup>
-              {options.map(opt => {
-                const val = opt.value ?? opt.code ?? "";
-                return (
-                  <CommandItem key={val} value={opt.label} onSelect={() => { onChange(val); setOpen(false); }}>
-                    <Check className={cn("mr-2 h-4 w-4", value === val ? "opacity-100" : "opacity-0")} />
-                    {opt.label}
-                  </CommandItem>
-                );
-              })}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen(v => !v)}
+        className={cn(
+          "flex items-center gap-2 w-full px-3 py-2 text-sm rounded-lg border border-input bg-background",
+          "hover:bg-muted transition-colors text-left focus:outline-none focus:ring-2 focus:ring-primary/40",
+          disabled && "opacity-50 cursor-not-allowed"
+        )}
+      >
+        <span>{selected?.flag}</span>
+        <span className="flex-1 truncate">{selected?.label}</span>
+        <ChevronsUpDown className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+      </button>
+      {open && (
+        <div className="absolute top-full left-0 mt-1 w-full z-50 bg-popover border border-border rounded-lg shadow-xl">
+          <div className="p-1.5 border-b border-border">
+            <input
+              autoFocus
+              className="w-full bg-transparent text-sm px-2 py-1 focus:outline-none placeholder:text-muted-foreground"
+              placeholder="Search language…"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+            />
+          </div>
+          <div className="max-h-48 overflow-y-auto py-1">
+            {filtered.map(lang => (
+              <button
+                key={lang.id}
+                onClick={() => { onChange(lang.id); setOpen(false); setQuery(""); }}
+                className={cn(
+                  "flex items-center gap-2 w-full px-3 py-2 text-sm hover:bg-muted transition-colors text-left",
+                  lang.id === value && "text-primary font-medium"
+                )}
+              >
+                <span>{lang.flag}</span>
+                <span className="flex-1">{lang.label}</span>
+                {lang.id === value && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
-// ── Main Component ────────────────────────────────────────────────────────
 export default function HearingSupport() {
-  const [transcript, setTranscript] = useState("");
-  const [inputLang, setInputLang]   = useState("en-US");
-  const [targetLang, setTargetLang] = useState("es");
+  const [isListening, setIsListening]   = useState(false);
+  const [transcript, setTranscript]     = useState("");
+  const [annotations, setAnnotations]   = useState<Annotation[]>([]);
+  const [classroomAlert, setClassroomAlert] = useState<{ label: string; cls: string } | null>(null);
+  const [alertVisible, setAlertVisible] = useState(false);
+  const [srcLang, setSrcLang]           = useState("en-US");
+  const [showSignLang, setShowSignLang] = useState(false);
+  const [showTranslate, setShowTranslate] = useState(false);
+  const [targetLang, setTargetLang]     = useState("es-ES");
+  const [isTranslating, setIsTranslating] = useState(false);
   const [translatedText, setTranslatedText] = useState("");
-  const [isTranslating, setIsTranslating]   = useState(false);
-  const [translateError, setTranslateError] = useState<string | null>(null);
-  const [focusMode, setFocusMode] = useState(false);
+  const [translateError, setTranslateError] = useState("");
 
-  // Classroom Mode
-  const [classroomAlerts, setClassroomAlerts] = useState<ClassroomAlert[]>([]);
-  const [classroomMode, setClassroomMode] = useState(true);
-  const prevLenRef     = useRef(0);
-  const alertedKeysRef = useRef(new Set<string>());
+  const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const transcriptRef  = useRef("");
 
-  // Student feedback
-  const [lastSignalType, setLastSignalType] = useState<SignalType | null>(null);
-  const signalTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const inputLangObj  = INPUT_LANGUAGES.find(l => l.value === inputLang) ?? INPUT_LANGUAGES[0];
-  const targetLangObj = TARGET_LANGUAGES.find(l => l.code === targetLang) ?? TARGET_LANGUAGES[0];
-
-  const handleTranscriptChange = useCallback((text: string) => setTranscript(text), []);
-
-  // ── Classroom Mode phrase detection ──────────────────────────────────
-  useEffect(() => {
-    if (!classroomMode) return;
-    const newPart = transcript.slice(prevLenRef.current);
-    prevLenRef.current = transcript.length;
-    if (!newPart.trim()) return;
-
-    const sentences = newPart.match(/[^.!?]+[.!?]*/g) ?? [newPart];
-    const newAlerts: ClassroomAlert[] = [];
-
-    for (const sentence of sentences) {
-      const lower = sentence.toLowerCase();
-      for (const trigger of CLASSROOM_TRIGGERS) {
-        if (trigger.patterns.some(p => lower.includes(p))) {
-          const key = `${trigger.type}:${sentence.trim().slice(0, 80)}`;
-          if (!alertedKeysRef.current.has(key)) {
-            alertedKeysRef.current.add(key);
-            newAlerts.push({
-              id: Math.random().toString(36).slice(2),
-              type: trigger.type, label: trigger.label,
-              emoji: trigger.emoji, badgeClass: trigger.badgeClass,
-              sentence: sentence.trim(), timestamp: new Date(),
-            });
-          }
-          break;
-        }
+  const annotate = useCallback((text: string) => {
+    const words = text.split(/\s+/).filter(Boolean);
+    const found: Annotation[] = [];
+    for (const rule of KEYWORD_RULES) {
+      if (rule.pattern.test(text)) {
+        const match = text.match(rule.pattern)?.[0] ?? "";
+        found.push({ word: match, type: rule.type, tip: rule.tip });
       }
     }
-    if (newAlerts.length > 0) setClassroomAlerts(prev => [...prev, ...newAlerts].slice(-20));
-  }, [transcript, classroomMode]);
+    setAnnotations(prev => {
+      const existing = new Set(prev.map(a => a.word));
+      const newOnes  = found.filter(a => !existing.has(a.word));
+      return newOnes.length ? [...prev, ...newOnes].slice(-20) : prev;
+    });
+    void words;
+  }, []);
 
-  // ── Student feedback ─────────────────────────────────────────────────
-  const handleSignal = (type: SignalType) => {
-    sendSignal(type);
-    setLastSignalType(type);
-    if (signalTimeoutRef.current) clearTimeout(signalTimeoutRef.current);
-    signalTimeoutRef.current = setTimeout(() => setLastSignalType(null), 2500);
-  };
+  const checkClassroomPhrases = useCallback((text: string) => {
+    for (const phrase of CLASSROOM_PHRASES) {
+      if (phrase.pattern.test(text)) {
+        setClassroomAlert({ label: phrase.label, cls: phrase.cls });
+        setAlertVisible(true);
+        setTimeout(() => setAlertVisible(false), 6000);
+        break;
+      }
+    }
+  }, []);
 
-  // ── Translation ──────────────────────────────────────────────────────
-  const handleTranslate = async () => {
-    if (!transcript.trim()) return;
-    setIsTranslating(true); setTranslateError(null); setTranslatedText("");
-    try {
-      const encoded = encodeURIComponent(transcript.trim());
-      const res = await fetch(`https://api.mymemory.translated.net/get?q=${encoded}&langpair=${inputLangObj.code}|${targetLang}`);
-      if (!res.ok) throw new Error("Translation service unavailable.");
-      const data = await res.json();
-      if (data.responseStatus === 200) setTranslatedText(data.responseData.translatedText);
-      else throw new Error(data.responseDetails || "Translation failed.");
-    } catch (err: any) {
-      setTranslateError(err.message ?? "Translation failed. Please try again.");
-    } finally { setIsTranslating(false); }
-  };
+  const startListening = useCallback(() => {
+    const SR = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+    if (!SR) return;
+    const r = new SR();
+    r.continuous      = true;
+    r.interimResults  = true;
+    r.lang            = srcLang;
+
+    r.onresult = (e) => {
+      let text = "";
+      for (let i = 0; i < e.results.length; i++) {
+        text += e.results[i][0].transcript;
+      }
+      transcriptRef.current = text;
+      setTranscript(text);
+      annotate(text);
+      checkClassroomPhrases(text);
+    };
+
+    r.onerror  = () => setIsListening(false);
+    r.onend    = () => setIsListening(false);
+
+    recognitionRef.current = r;
+    r.start();
+    setIsListening(true);
+  }, [srcLang, annotate, checkClassroomPhrases]);
+
+  const stopListening = useCallback(() => {
+    recognitionRef.current?.stop();
+    setIsListening(false);
+  }, []);
 
   const handleDownload = () => {
-    const lines = [
-      "=== ClassSense Transcript ===\n",
-      `Input Language: ${inputLangObj.label}\n`,
-      `Date: ${new Date().toLocaleString()}\n\n`,
-      "--- Original Transcript ---\n", transcript || "(empty)",
-    ];
-    if (translatedText) lines.push(`\n\n--- Translation (${targetLangObj.label}) ---\n`, translatedText);
-    if (classroomAlerts.length > 0) {
-      lines.push("\n\n--- Classroom Alerts ---\n");
-      classroomAlerts.forEach(a => lines.push(`[${a.label}] ${a.sentence}\n`));
-    }
-    const blob = new Blob([lines.join("")], { type: "text/plain" });
+    const blob = new Blob([transcript], { type: "text/plain" });
     const url  = URL.createObjectURL(blob);
     const a    = document.createElement("a");
-    a.href = url; a.download = "classsense-transcript.txt";
-    document.body.appendChild(a); a.click();
-    document.body.removeChild(a); URL.revokeObjectURL(url);
+    a.href     = url;
+    a.download = "transcript.txt";
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
-  const STUDENT_SIGNALS: { type: SignalType; label: string }[] = [
-    { type: "understood", label: "Got It!" },
-    { type: "confused",   label: "Confused" },
-    { type: "slower",     label: "Slower" },
-    { type: "repeat",     label: "Repeat" },
-  ];
+  const handleTranslate = async () => {
+    if (!transcript.trim()) return;
+    setIsTranslating(true);
+    setTranslateError("");
+    setTranslatedText("");
+    try {
+      const srcCode  = srcLang.split("-")[0];
+      const destCode = targetLang.split("-")[0];
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(transcript.slice(0, 500))}&langpair=${srcCode}|${destCode}`;
+      const res  = await fetch(url);
+      const data = await res.json();
+      if (data.responseStatus === 200) {
+        setTranslatedText(data.responseData.translatedText);
+      } else {
+        setTranslateError("Translation failed. Try again.");
+      }
+    } catch {
+      setTranslateError("Translation unavailable.");
+    } finally {
+      setIsTranslating(false);
+    }
+  };
+
+  const targetLangObj = LANGUAGES.find(l => l.id === targetLang) ?? LANGUAGES[4];
+  const hasRecognition = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
 
   return (
-    <div className="w-full py-8 px-4 sm:px-6 md:py-12 animate-in fade-in">
-      <div className="max-w-5xl mx-auto space-y-8">
+    <div className="w-full py-8 px-4 sm:px-6 space-y-6 animate-in fade-in">
 
-        {/* Header */}
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-3 mb-2">
-              <div className="p-2 bg-blue-500/10 rounded-lg">
-                <Mic className="h-6 w-6 text-blue-500" />
-              </div>
-              <h1 className="text-3xl font-bold" data-testid="page-title">Hearing Support</h1>
+      {alertVisible && classroomAlert && (
+        <div className={cn(
+          "fixed top-20 left-1/2 -translate-x-1/2 z-50 px-6 py-3 rounded-2xl border-2 font-bold text-lg shadow-2xl animate-in slide-in-from-top-4 duration-300",
+          classroomAlert.cls
+        )}>
+          {classroomAlert.label}
+        </div>
+      )}
+
+      <div className="max-w-4xl mx-auto space-y-6">
+
+        <div className="flex items-start justify-between gap-4 border-b pb-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-blue-500/10 rounded-lg">
+              <Mic className="h-6 w-6 text-blue-500" />
             </div>
-            <p className="text-muted-foreground text-lg" data-testid="page-subtitle">
-              Live captions · ASL sign language · Smart classroom alerts
-            </p>
+            <div>
+              <h1 className="text-3xl font-bold" data-testid="page-title">Hearing Support</h1>
+              <p className="text-muted-foreground text-lg">Live captions · ASL fingerspelling · Classroom alerts</p>
+            </div>
           </div>
-          <Button
-            variant={focusMode ? "default" : "outline"}
-            className={`gap-2 shrink-0 ${focusMode ? "bg-primary text-primary-foreground" : ""}`}
-            onClick={() => setFocusMode(v => !v)}
-          >
-            {focusMode ? <X className="h-4 w-4" /> : <Focus className="h-4 w-4" />}
-            {focusMode ? "Exit Focus" : "Focus Mode"}
-          </Button>
+          <div className="w-44 shrink-0">
+            <LanguageCombobox value={srcLang} onChange={setSrcLang} disabled={isListening} />
+          </div>
         </div>
 
-        {/* Focus mode banner */}
-        {focusMode && (
-          <div className="bg-primary/10 border border-primary/30 rounded-xl px-4 py-2.5 flex items-center gap-3 text-primary text-sm font-medium animate-in slide-in-from-top-2">
-            <Focus className="h-4 w-4 shrink-0" />
-            Focus Mode active — key notes auto-update as you speak.
-          </div>
-        )}
-
-        {/* Live captions */}
-        <SpeechTranscription
-          recognitionLang={inputLang}
-          onTranscriptChange={handleTranscriptChange}
-          focusMode={focusMode}
-        />
-
-        {/* ── Sign Language Avatar ─────────────────────────────────── */}
-        <SignLanguageAvatar transcript={transcript} />
-
-        {/* ── Smart Classroom Mode ─────────────────────────────────── */}
-        <Card className="border-amber-500/20 bg-card/60 backdrop-blur-sm">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Sparkles className="h-5 w-5 text-amber-500" />
-                Smart Classroom Mode
-              </CardTitle>
-              <div className="flex items-center gap-2">
-                {classroomAlerts.length > 0 && (
-                  <Button size="sm" variant="ghost" className="text-xs text-muted-foreground h-7"
-                    onClick={() => {
-                      setClassroomAlerts([]);
-                      alertedKeysRef.current.clear();
-                    }}>
-                    Clear
-                  </Button>
+        <Card className="border-blue-500/20 bg-card/80 backdrop-blur">
+          <CardContent className="pt-6 pb-4 space-y-4">
+            <div className="flex items-center gap-3">
+              <Button
+                size="lg"
+                onClick={isListening ? stopListening : startListening}
+                disabled={!hasRecognition}
+                className={cn(
+                  "gap-2 min-w-[160px] transition-all",
+                  isListening
+                    ? "bg-red-500 hover:bg-red-600 text-white shadow-red-500/30 shadow-lg"
+                    : "bg-blue-500 hover:bg-blue-600 text-white"
                 )}
-                <button
-                  onClick={() => setClassroomMode(v => !v)}
-                  className={cn("text-xs px-2.5 py-1 rounded-full border font-medium transition-colors",
-                    classroomMode ? "bg-amber-500/15 border-amber-500/40 text-amber-400" : "border-border text-muted-foreground hover:border-amber-500/40")}
-                >
-                  {classroomMode ? "On" : "Off"}
-                </button>
-              </div>
-            </div>
-            <CardDescription>
-              AI summarizes what's being taught into key notes. Also flags test dates, homework, and reminders.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-
-            {/* ── Keyword alerts (test dates, homework, reminders) ─ */}
-            {classroomAlerts.length > 0 && (
-              <div className="space-y-1">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
-                  <BookOpen className="h-3 w-3" />Classroom Alerts
-                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0 ml-1">
-                    {classroomAlerts.length}
-                  </Badge>
-                </p>
-                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                  {classroomAlerts.map(alert => (
-                    <div key={alert.id}
-                      className={cn("flex items-start gap-3 p-3 rounded-xl border animate-in slide-in-from-left-2",
-                        alert.badgeClass.split(" ").filter(c => c.startsWith("bg-") || c.startsWith("border-")).join(" "))}
-                    >
-                      <span className="text-xl mt-0.5 shrink-0">{alert.emoji}</span>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-0.5">
-                          <Badge className={cn("text-[10px] px-1.5 py-0 border", alert.badgeClass)}>{alert.label}</Badge>
-                          <span className="text-xs text-muted-foreground">{alert.timestamp.toLocaleTimeString()}</span>
-                        </div>
-                        <p className="text-sm leading-snug">{alert.sentence}</p>
-                      </div>
-                    </div>
-                  ))}
+                data-testid="button-listen"
+              >
+                {isListening ? (
+                  <><MicOff className="h-5 w-5" />Stop Listening</>
+                ) : (
+                  <><Mic className="h-5 w-5" />Start Listening</>
+                )}
+              </Button>
+              {isListening && (
+                <div className="flex items-center gap-2">
+                  <div className="h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse" />
+                  <span className="text-sm font-medium text-red-500">Listening live…</span>
                 </div>
-              </div>
-            )}
+              )}
+              {!hasRecognition && (
+                <p className="text-xs text-muted-foreground">Speech recognition not supported in this browser.</p>
+              )}
+            </div>
 
-            {/* Empty state */}
-            {classroomAlerts.length === 0 && (
-              <div className="flex flex-col items-center py-2 gap-1 text-muted-foreground">
-                <p className="text-xs text-center">
-                  {classroomMode
-                    ? "Classroom alerts for test dates, homework, and reminders will appear here."
-                    : "Turn on Classroom Mode to enable alerts."}
+            {transcript ? (
+              <div className="bg-muted/30 rounded-xl p-4 border border-border/50 min-h-[100px]">
+                <p className="text-base leading-relaxed" data-testid="text-transcript">{transcript}</p>
+              </div>
+            ) : (
+              <div className="bg-muted/20 rounded-xl p-6 border border-dashed border-border/60 text-center">
+                <p className="text-sm text-muted-foreground">
+                  {isListening
+                    ? "Speak now — your words will appear here…"
+                    : "Press Start Listening to begin live captions"}
                 </p>
               </div>
             )}
           </CardContent>
         </Card>
 
-        {/* ── Student Feedback ──────────────────────────────────────── */}
-        <Card className="border-indigo-500/20 bg-card/60 backdrop-blur-sm">
+        {annotations.length > 0 && (
+          <Card className="border-amber-500/20 bg-amber-500/5">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Tag className="h-4 w-4 text-amber-400" />Smart Keyword Highlights
+              </CardTitle>
+              <CardDescription>ClassSense detected these important words in your transcript</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-2">
+                {annotations.map((a, i) => {
+                  const COLOR = {
+                    assignment: "bg-blue-500/15 border-blue-500/40 text-blue-400",
+                    test:       "bg-red-500/15 border-red-500/40 text-red-400",
+                    deadline:   "bg-orange-500/15 border-orange-500/40 text-orange-400",
+                    important:  "bg-amber-500/15 border-amber-500/40 text-amber-400",
+                    classroom:  "bg-purple-500/15 border-purple-500/40 text-purple-400",
+                    keyword:    "bg-muted border-border text-muted-foreground",
+                  }[a.type];
+                  return (
+                    <div key={i} className={cn("flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold", COLOR)}>
+                      {a.type === "assignment" && <CheckCircle2 className="h-3 w-3" />}
+                      {a.type === "classroom"  && <BellRing    className="h-3 w-3" />}
+                      {a.word} {a.tip && <span className="font-normal opacity-75">· {a.tip}</span>}
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        <button
+          onClick={() => setShowSignLang(v => !v)}
+          className="w-full flex items-center justify-between px-5 py-3.5 border rounded-xl bg-card/60 hover:bg-card transition-colors"
+        >
+          <div className="flex items-center gap-3">
+            <span className="text-xl">🤟</span>
+            <div className="text-left">
+              <p className="font-semibold text-sm">ASL Sign Language Avatar</p>
+              <p className="text-xs text-muted-foreground">Fingerspells each word as it's spoken</p>
+            </div>
+          </div>
+          {showSignLang ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+        </button>
+        {showSignLang && <SignLanguageAvatar transcript={transcript} />}
+
+        <Card className="border-blue-500/20 bg-card/60">
           <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Send className="h-5 w-5 text-indigo-500" />
-              Send to Teacher
-            </CardTitle>
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <BellRing className="h-4 w-4 text-blue-400" />Classroom Trigger Phrases
+              </CardTitle>
+              <Badge variant="outline" className="text-xs text-blue-400 border-blue-500/30">Always active</Badge>
+            </div>
             <CardDescription>
-              Signal your teacher in real-time — they see this instantly on the Teacher Dashboard.
+              When these phrases are spoken, a highlighted alert banner appears on screen so you never miss an important classroom moment.
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {STUDENT_SIGNALS.map(({ type, label }) => {
-                const cfg = SIGNAL_CONFIG[type];
-                return (
-                  <button key={type} onClick={() => handleSignal(type)}
-                    className={cn("flex flex-col items-center gap-2 py-4 px-2 rounded-xl border-2 font-semibold text-sm transition-all active:scale-95",
-                      lastSignalType === type
-                        ? cn(cfg.bg, cfg.color, "scale-95 border-current")
-                        : "border-border/50 bg-muted/20 text-muted-foreground hover:bg-muted/50 hover:border-border")}
-                  >
-                    <span className="text-2xl">{cfg.emoji}</span>
-                    <span>{label}</span>
-                  </button>
-                );
-              })}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {CLASSROOM_PHRASES.map((p, i) => (
+                <div key={i} className={cn("flex items-center gap-2 px-3 py-2 rounded-xl border text-sm font-medium", p.cls)}>
+                  <span className="shrink-0">{p.label.split(" ")[0]}</span>
+                  <span className="text-xs font-normal opacity-90">{p.label.split(" ").slice(1).join(" ")}</span>
+                </div>
+              ))}
             </div>
-            {lastSignalType && (
-              <p className="text-xs text-center text-muted-foreground mt-3 animate-in fade-in">
-                ✓ Signal sent to teacher dashboard
-              </p>
-            )}
           </CardContent>
         </Card>
 
-        {/* Hidden in focus mode */}
-        {!focusMode && (
+        {transcript && (
           <>
-            {/* Language Settings */}
-            <Card className="border-blue-500/20 bg-card/60 backdrop-blur-sm">
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-lg">
-                  <Globe className="h-5 w-5 text-blue-500" />Language Settings
-                </CardTitle>
-                <CardDescription>Set the speaking language, then translate the full transcript.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-end">
-                  <div className="flex flex-col gap-1.5 flex-1 min-w-[200px]">
-                    <label className="text-sm font-medium text-muted-foreground">Speaking language</label>
-                    <LanguageCombobox value={inputLang} onChange={setInputLang} options={INPUT_LANGUAGES}
-                      placeholder="Search speaking language..." data-testid="select-input-language" />
-                  </div>
-                  <div className="flex flex-col gap-1.5 flex-1 min-w-[200px]">
-                    <label className="text-sm font-medium text-muted-foreground">Translate to</label>
-                    <LanguageCombobox value={targetLang} onChange={setTargetLang} options={TARGET_LANGUAGES}
-                      placeholder="Search target language..." data-testid="select-target-language" />
-                  </div>
-                  <Button onClick={handleTranslate} disabled={!transcript.trim() || isTranslating}
-                    className="gap-2 bg-blue-600 hover:bg-blue-700 text-white self-end" data-testid="button-translate">
-                    <Languages className="h-4 w-4" />
-                    {isTranslating ? "Translating..." : "Translate"}
-                  </Button>
+            <button
+              onClick={() => setShowTranslate(v => !v)}
+              className="w-full flex items-center justify-between px-5 py-3.5 border rounded-xl bg-card/60 hover:bg-card transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <Globe className="h-5 w-5 text-blue-400" />
+                <div className="text-left">
+                  <p className="font-semibold text-sm">Translate Transcript</p>
+                  <p className="text-xs text-muted-foreground">Convert the captured text to another language</p>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <Badge variant="secondary" className="text-xs gap-1">
-                    <Mic className="h-3 w-3" /> Listening in: {inputLangObj.label}
-                  </Badge>
-                  <Badge variant="secondary" className="text-xs gap-1">
-                    <Languages className="h-3 w-3" /> Translating to: {targetLangObj.label}
-                  </Badge>
-                </div>
-              </CardContent>
-            </Card>
+              </div>
+              {showTranslate ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+            </button>
 
-            {/* Translation result */}
-            {(translatedText || translateError || isTranslating) && (
-              <Card className="border-blue-500/20 bg-card/60 backdrop-blur-sm animate-in fade-in slide-in-from-bottom-2">
+            {showTranslate && (
+              <Card className="border-blue-500/20 bg-card/60">
                 <CardHeader className="pb-3">
-                  <CardTitle className="flex items-center gap-2 text-lg">
-                    <Languages className="h-5 w-5 text-blue-500" />Translation
-                    <Badge variant="secondary" className="ml-1 text-xs">{targetLangObj.label}</Badge>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <Languages className="h-4 w-4 text-blue-400" />Transcript Translation
                   </CardTitle>
-                  <CardDescription>Translated from {inputLangObj.label}</CardDescription>
+                  <CardDescription>
+                    Translate your captured speech to another language using a free public API.
+                    Works best with shorter transcripts (first 500 characters used).
+                  </CardDescription>
                 </CardHeader>
-                <CardContent>
-                  {isTranslating && (
-                    <div className="flex items-center gap-3 text-muted-foreground py-4">
-                      <div className="h-4 w-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin" />
-                      <span>Translating transcript...</span>
-                    </div>
-                  )}
+                <CardContent className="space-y-4">
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-medium text-muted-foreground">Target Language</p>
+                    <LanguageCombobox value={targetLang} onChange={setTargetLang} />
+                  </div>
+                  <Button
+                    onClick={handleTranslate}
+                    disabled={isTranslating || !transcript.trim()}
+                    className="gap-2"
+                    data-testid="button-translate"
+                  >
+                    {isTranslating
+                      ? <><Loader2 className="h-4 w-4 animate-spin" />Translating…</>
+                      : <><Languages className="h-4 w-4" />Translate to {targetLangObj.label}</>
+                    }
+                  </Button>
                   {translateError && <p className="text-destructive text-sm">{translateError}</p>}
                   {translatedText && !isTranslating && (
                     <div className="space-y-4">

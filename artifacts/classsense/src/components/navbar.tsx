@@ -52,7 +52,6 @@ export function Navbar() {
 
   return (
     <>
-      {/* Preview banner */}
       {preview && !user && (
         <div className="w-full bg-amber-500/10 border-b border-amber-500/20 px-4 py-1.5 flex items-center justify-between gap-3 shrink-0">
           <span className="text-amber-400 text-xs font-medium flex items-center gap-1.5">
@@ -72,7 +71,6 @@ export function Navbar() {
       <header className="sticky top-0 z-50 w-full border-b bg-background/80 backdrop-blur" data-testid="navbar">
         <div className="container mx-auto px-4 h-14 flex items-center gap-3">
 
-          {/* Logo */}
           <Link href="/">
             <div data-testid="navbar-logo" className="flex items-center cursor-pointer shrink-0">
               <img
@@ -83,21 +81,17 @@ export function Navbar() {
             </div>
           </Link>
 
-          {/* Desktop nav links */}
           <nav className="hidden lg:flex items-center gap-0.5 flex-1">
             {NAV_LINKS.map(link => <NavLink key={link.href} {...link} />)}
           </nav>
 
-          {/* Desktop right side */}
           <div className="hidden lg:flex items-center gap-2 ml-auto">
-            {/* Dark mode */}
             <Button variant="ghost" size="icon" className="h-8 w-8"
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
               data-testid="button-theme-toggle">
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </Button>
 
-            {/* Auth state */}
             {user ? (
               <div className="flex items-center gap-2 pl-2 border-l border-border">
                 <div className="flex items-center gap-1.5">
@@ -133,7 +127,6 @@ export function Navbar() {
             )}
           </div>
 
-          {/* Mobile right side */}
           <div className="flex items-center gap-1.5 ml-auto lg:hidden">
             <Button variant="ghost" size="icon" className="h-8 w-8"
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}

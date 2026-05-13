@@ -1,444 +1,443 @@
 import { useState, useEffect } from "react";
+import { useLocation } from "wouter";
 import {
-  Settings as SettingsIcon, Moon, Sun, Type, MoveDiagonal, Eye,
-  Headphones, Brain, Sparkles, AlignLeft, Ruler, Palette,
-  User, School, Phone, Mail, Save, LogOut, Headphones as HeadphonesIcon,
-  CheckCircle2, Home, GraduationCap,
+  Settings as SettingsIcon, Moon, Sun, Palette, Type, AlignLeft,
+  Ruler, MoveDiagonal, User, Mail, Phone, School, Home,
+  Save, CheckCircle2, LogOut, Headphones, GraduationCap,
 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
-import { Slider } from "@/components/ui/slider";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { useTheme } from "@/components/theme-provider";
 import { useAuth } from "@/contexts/auth-context";
-import { cn } from "@/lib/utils";
-import { useLocation } from "wouter";
 
-// ── Types ─────────────────────────────────────────────────────────────────
-type TabId = "accessibility" | "account";
-type DefaultTool = "hearing" | "vision" | "cognitive" | "none";
-type DefaultLanding = "/" | "/student" | "/teacher";
-type CaptionLang = "en-US" | "es-ES" | "fr-FR" | "zh-CN" | "hi-IN" | "ar-SA";
-type MeterSensitivity = "low" | "medium" | "high";
+type SettingsTab = "accessibility" | "account";
 
-// ── Accessibility profiles ─────────────────────────────────────────────────
-const PROFILES = [
+interface AccessibilityProfile {
+  id: string;
+  label: string;
+  desc: string;
+  icon: string;
+  settings: Partial<{
+    darkMode: boolean;
+    highContrast: boolean;
+    colorFilter: string;
+    dyslexiaFont: boolean;
+    fontSize: number[];
+    letterSpacing: number[];
+    readingRuler: boolean;
+    reduceMotion: boolean;
+  }>;
+}
+
+const PROFILES: AccessibilityProfile[] = [
+  {
+    id: "default",
+    label: "Default",
+    desc: "Standard settings — no modifications",
+    icon: "☀️",
+    settings: {
+      darkMode: false, highContrast: false, colorFilter: "none",
+      dyslexiaFont: false, fontSize: [16], letterSpacing: [0],
+      readingRuler: false, reduceMotion: false,
+    },
+  },
   {
     id: "hearing",
-    icon: <Headphones className="h-5 w-5" />,
-    label: "Hearing Support",
-    description: "High-contrast captions, large text",
-    color: "border-blue-500/40 bg-blue-500/5 hover:bg-blue-500/10",
-    activeColor: "border-blue-500 bg-blue-500/15",
-    settings: { highContrast: true, dyslexiaFont: false, reduceMotion: false, fontSize: 18, letterSpacing: 0, colorFilter: "normal", readingRuler: false },
+    label: "Hearing Optimized",
+    desc: "High contrast, large text — ideal for students with hearing impairments who rely on visual cues",
+    icon: "🎧",
+    settings: { highContrast: true, fontSize: [18], readingRuler: true },
   },
   {
     id: "vision",
-    icon: <Eye className="h-5 w-5" />,
-    label: "Vision Support",
-    description: "Large text, dyslexia-friendly font",
-    color: "border-purple-500/40 bg-purple-500/5 hover:bg-purple-500/10",
-    activeColor: "border-purple-500 bg-purple-500/15",
-    settings: { highContrast: false, dyslexiaFont: true, reduceMotion: false, fontSize: 20, letterSpacing: 0.04, colorFilter: "normal", readingRuler: true },
+    label: "Low Vision",
+    desc: "Maximum contrast, largest font, warm tint for reduced eye strain",
+    icon: "👁️",
+    settings: { highContrast: true, colorFilter: "warm", fontSize: [22], letterSpacing: [0.05], readingRuler: true },
+  },
+  {
+    id: "dyslexia",
+    label: "Dyslexia Friendly",
+    desc: "OpenDyslexic font, wide letter spacing, and a reading ruler",
+    icon: "📖",
+    settings: { dyslexiaFont: true, letterSpacing: [0.1], readingRuler: true, fontSize: [18] },
   },
   {
     id: "adhd",
-    icon: <Brain className="h-5 w-5" />,
-    label: "ADHD / Focus",
-    description: "Reduced motion, minimal distractions",
-    color: "border-green-500/40 bg-green-500/5 hover:bg-green-500/10",
-    activeColor: "border-green-500 bg-green-500/15",
-    settings: { highContrast: false, dyslexiaFont: false, reduceMotion: true, fontSize: 16, letterSpacing: 0, colorFilter: "low-blue", readingRuler: true },
+    label: "Focus Mode",
+    desc: "Reduced motion, minimal visuals, reading ruler — for students with ADHD or cognitive differences",
+    icon: "🧠",
+    settings: { reduceMotion: true, readingRuler: true },
   },
 ];
 
 const COLOR_FILTERS = [
-  { id: "normal",    label: "Normal",        preview: "bg-background border border-border" },
-  { id: "sepia",     label: "Warm/Sepia",    preview: "bg-amber-100 dark:bg-amber-900/40 border border-amber-500/40" },
-  { id: "low-blue",  label: "Low Blue",      preview: "bg-orange-100 dark:bg-orange-900/30 border border-orange-500/40" },
-  { id: "contrast",  label: "High Contrast", preview: "bg-black border border-white/40" },
+  { id: "none",    label: "None",    cls: "bg-transparent border-border" },
+  { id: "warm",    label: "Warm",    cls: "bg-amber-400/30 border-amber-400" },
+  { id: "cool",    label: "Cool",    cls: "bg-blue-400/30 border-blue-400" },
+  { id: "green",   label: "Green",   cls: "bg-green-400/30 border-green-400" },
+  { id: "grayscale", label: "Gray",  cls: "bg-gray-400/30 border-gray-400" },
 ];
 
-function applyColorFilter(id: string) {
-  const filters: Record<string, string> = {
-    normal:    "",
-    sepia:     "sepia(0.35) saturate(0.9) brightness(1.02)",
-    "low-blue":"hue-rotate(-15deg) saturate(0.85) brightness(1.05)",
-    contrast:  "contrast(1.4) saturate(1.2)",
-  };
-  document.body.style.filter = filters[id] ?? "";
-  localStorage.setItem("classsense-color-filter", id);
-}
-
-function applyLetterSpacing(val: number) {
-  document.documentElement.style.setProperty("--ls", `${val}em`);
-  localStorage.setItem("classsense-letter-spacing", val.toString());
-}
-
-function applyReadingRuler(val: boolean) {
-  localStorage.setItem("classsense-reading-ruler", val.toString());
-  window.dispatchEvent(new CustomEvent("classsense-settings-change"));
-}
-
-// ── Default tool config ────────────────────────────────────────────────────
-const DEFAULT_TOOLS: { id: DefaultTool; label: string; desc: string; icon: React.ReactNode; color: string; border: string; bg: string }[] = [
-  { id: "none",      label: "No default",       desc: "Always show the tool selector",            icon: <SettingsIcon className="h-5 w-5" />, color: "text-muted-foreground", border: "border-border/60",    bg: "bg-muted/20" },
-  { id: "hearing",   label: "Hearing Support",  desc: "Open captions & alerts automatically",     icon: <HeadphonesIcon className="h-5 w-5" />, color: "text-blue-400",   border: "border-blue-500",   bg: "bg-blue-500/10" },
-  { id: "vision",    label: "Vision Support",   desc: "Open text-to-speech tools automatically",  icon: <Eye className="h-5 w-5" />,            color: "text-purple-400", border: "border-purple-500", bg: "bg-purple-500/10" },
-  { id: "cognitive", label: "Focus Tools",      desc: "Open focus timer & focus mode automatically", icon: <Brain className="h-5 w-5" />,      color: "text-green-400",  border: "border-green-500",  bg: "bg-green-500/10" },
+const CAPTION_LANGS = [
+  { id: "en-US", flag: "🇺🇸", label: "English" },
+  { id: "es-ES", flag: "🇪🇸", label: "Spanish" },
+  { id: "fr-FR", flag: "🇫🇷", label: "French"  },
+  { id: "de-DE", flag: "🇩🇪", label: "German"  },
+  { id: "zh-CN", flag: "🇨🇳", label: "Chinese" },
+  { id: "ja-JP", flag: "🇯🇵", label: "Japanese"},
 ];
 
-const STUDENT_LANDINGS: { id: DefaultLanding; label: string; icon: React.ReactNode }[] = [
-  { id: "/",        label: "Home",         icon: <Home className="h-4 w-4" /> },
-  { id: "/student", label: "Student View", icon: <HeadphonesIcon className="h-4 w-4" /> },
-];
-const TEACHER_LANDINGS: { id: DefaultLanding; label: string; icon: React.ReactNode }[] = [
-  { id: "/",        label: "Home",         icon: <Home className="h-4 w-4" /> },
-  { id: "/teacher", label: "Teacher View", icon: <GraduationCap className="h-4 w-4" /> },
+const DEFAULT_TOOLS = [
+  { id: "hearing",   label: "Hearing",    desc: "Live captions & ASL",  icon: "🎧", color: "text-blue-400",   bg: "bg-blue-500/10",   border: "border-blue-500"   },
+  { id: "vision",    label: "Vision",     desc: "Read-aloud & filters", icon: "👁️", color: "text-purple-400", bg: "bg-purple-500/10", border: "border-purple-500" },
+  { id: "cognitive", label: "Focus",      desc: "Timer & tracker",      icon: "🧠", color: "text-green-400",  bg: "bg-green-500/10",  border: "border-green-500"  },
+  { id: "none",      label: "No default", desc: "Show tool selector",   icon: "➕", color: "text-muted-foreground", bg: "bg-muted/30", border: "border-border"     },
 ];
 
-const CAPTION_LANGS: { id: CaptionLang; label: string; flag: string }[] = [
-  { id: "en-US", label: "English (US)",    flag: "🇺🇸" },
-  { id: "es-ES", label: "Spanish",         flag: "🇪🇸" },
-  { id: "fr-FR", label: "French",          flag: "🇫🇷" },
-  { id: "zh-CN", label: "Mandarin",        flag: "🇨🇳" },
-  { id: "hi-IN", label: "Hindi",           flag: "🇮🇳" },
-  { id: "ar-SA", label: "Arabic",          flag: "🇸🇦" },
+const METER_LEVELS = [
+  { id: "low",    label: "Low",    desc: "Rises slowly — fewer alerts" },
+  { id: "medium", label: "Medium", desc: "Balanced sensitivity"        },
+  { id: "high",   label: "High",   desc: "Very responsive to signals"  },
 ];
 
-const METER_LEVELS: { id: MeterSensitivity; label: string; desc: string }[] = [
-  { id: "low",    label: "Low",    desc: "Trigger only when most students are confused" },
-  { id: "medium", label: "Medium", desc: "Balanced — recommended default" },
-  { id: "high",   label: "High",   desc: "Alert on even a few confused signals" },
+const landingOptions = [
+  { id: "/",        label: "Home",           icon: <Home className="h-3.5 w-3.5" /> },
+  { id: "/hearing", label: "Hearing",        icon: <Headphones className="h-3.5 w-3.5" /> },
+  { id: "/student", label: "Student View",   icon: <span>🎒</span> },
+  { id: "/teacher", label: "Teacher View",   icon: <GraduationCap className="h-3.5 w-3.5" /> },
+  { id: "/preview", label: "Live Preview",   icon: <span>⭐</span> },
 ];
 
-// ── Main component ─────────────────────────────────────────────────────────
 export default function Settings() {
   const { theme, setTheme } = useTheme();
-  const { user, updateProfile, logout } = useAuth();
-  const [, navigate] = useLocation();
+  const { user, logout }    = useAuth();
+  const [, navigate]        = useLocation();
 
-  // Tab
-  const [activeTab, setActiveTab] = useState<TabId>("accessibility");
+  const [activeTab, setActiveTab] = useState<SettingsTab>("accessibility");
 
-  // Accessibility state
-  const [highContrast, setHighContrast] = useState(false);
-  const [dyslexiaFont, setDyslexiaFont] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
-  const [fontSize, setFontSize] = useState([16]);
-  const [letterSpacing, setLetterSpacing] = useState([0]);
-  const [colorFilter, setColorFilter] = useState("normal");
-  const [readingRuler, setReadingRuler] = useState(false);
-  const [activeProfile, setActiveProfile] = useState<string | null>(null);
+  const [highContrast,  setHighContrast]  = useState(() => document.documentElement.classList.contains("high-contrast"));
+  const [colorFilter,   setColorFilter]   = useState(() => localStorage.getItem("classsense-color-filter") ?? "none");
+  const [dyslexiaFont,  setDyslexiaFont]  = useState(() => document.documentElement.classList.contains("dyslexia-font"));
+  const [fontSize,      setFontSize]      = useState<number[]>(() => [Number(localStorage.getItem("classsense-font-size") ?? 16)]);
+  const [letterSpacing, setLetterSpacing] = useState<number[]>(() => [Number(localStorage.getItem("classsense-letter-spacing") ?? 0)]);
+  const [readingRuler,  setReadingRuler]  = useState(() => localStorage.getItem("classsense-reading-ruler") === "true");
+  const [reduceMotion,  setReduceMotion]  = useState(() => document.documentElement.classList.contains("reduce-motion"));
 
-  // Account / preferences state
   const [firstName, setFirstName] = useState(user?.firstName ?? "");
-  const [lastName, setLastName]   = useState(user?.lastName ?? "");
-  const [phone, setPhone]         = useState(user?.phone ?? "");
-  const [school, setSchool]       = useState(user?.school ?? "");
+  const [lastName,  setLastName]  = useState(user?.lastName  ?? "");
+  const [phone,     setPhone]     = useState(user?.phone     ?? "");
+  const [school,    setSchool]    = useState(user?.school    ?? "");
   const [saveSuccess, setSaveSuccess] = useState(false);
 
-  const [defaultTool, setDefaultTool]       = useState<DefaultTool>(() =>
-    (localStorage.getItem("classsense-pref-default-tool") as DefaultTool) ?? "none"
-  );
-  const [defaultLanding, setDefaultLanding] = useState<DefaultLanding>(() =>
-    (localStorage.getItem("classsense-pref-landing") as DefaultLanding) ?? "/"
-  );
-  const [autoOpenDashboard, setAutoOpenDashboard] = useState(() =>
-    localStorage.getItem("classsense-pref-auto-dashboard") !== "false"
-  );
-  const [compactCards, setCompactCards] = useState(() =>
-    localStorage.getItem("classsense-pref-compact") === "true"
-  );
+  const [defaultLanding,      setDefaultLanding]      = useState(() => localStorage.getItem("classsense-pref-landing")       ?? "/");
+  const [defaultTool,         setDefaultTool]         = useState(() => localStorage.getItem("classsense-pref-default-tool") ?? "hearing");
+  const [captionLang,         setCaptionLang]         = useState(() => localStorage.getItem("classsense-pref-caption-lang") ?? "en-US");
+  const [autoStartListening,  setAutoStartListening]  = useState(() => localStorage.getItem("classsense-pref-auto-listen")  === "true");
+  const [signalSounds,        setSignalSounds]        = useState(() => localStorage.getItem("classsense-pref-signal-sounds") === "true");
+  const [focusMode,           setFocusMode]           = useState(() => localStorage.getItem("classsense-pref-focus-mode")   === "true");
 
-  // Student-specific prefs
-  const [captionLang, setCaptionLang] = useState<CaptionLang>(() =>
-    (localStorage.getItem("classsense-pref-caption-lang") as CaptionLang) ?? "en-US"
-  );
-  const [autoStartListening, setAutoStartListening] = useState(() =>
-    localStorage.getItem("classsense-pref-auto-listen") === "true"
-  );
-  const [signalSounds, setSignalSounds] = useState(() =>
-    localStorage.getItem("classsense-pref-signal-sounds") !== "false"
-  );
-  const [focusMode, setFocusMode] = useState(() =>
-    localStorage.getItem("classsense-pref-focus-mode") === "true"
-  );
-
-  // Teacher-specific prefs
-  const [classroomName, setClassroomName] = useState(() =>
-    localStorage.getItem("classsense-pref-classroom-name") ?? ""
-  );
+  const [classroomName,      setClassroomName]      = useState(() => localStorage.getItem("classsense-pref-classroom-name") ?? "");
   const [classroomNameSaved, setClassroomNameSaved] = useState(false);
-  const [meterSensitivity, setMeterSensitivity] = useState<MeterSensitivity>(() =>
-    (localStorage.getItem("classsense-pref-meter-sensitivity") as MeterSensitivity) ?? "medium"
-  );
-  const [autoClearSignals, setAutoClearSignals] = useState(() =>
-    localStorage.getItem("classsense-pref-auto-clear") !== "false"
-  );
-  const [teacherSignalSounds, setTeacherSignalSounds] = useState(() =>
-    localStorage.getItem("classsense-pref-teacher-sounds") !== "false"
-  );
+  const [meterSensitivity,   setMeterSensitivity]   = useState(() => localStorage.getItem("classsense-pref-meter-sensitivity") ?? "medium");
+  const [autoClearSignals,   setAutoClearSignals]   = useState(() => localStorage.getItem("classsense-pref-auto-clear")   === "true");
+  const [teacherSignalSounds,setTeacherSignalSounds]= useState(() => localStorage.getItem("classsense-pref-teacher-sounds") === "true");
+  const [autoOpenDashboard,  setAutoOpenDashboard]  = useState(() => localStorage.getItem("classsense-pref-auto-dashboard") === "true");
+  const [compactCards,       setCompactCards]       = useState(() => localStorage.getItem("classsense-pref-compact-cards") === "true");
 
-  // Sync profile fields when user changes
   useEffect(() => {
-    if (user) {
-      setFirstName(user.firstName);
-      setLastName(user.lastName);
-      setPhone(user.phone ?? "");
-      setSchool(user.school ?? "");
-    }
+    setFirstName(user?.firstName ?? "");
+    setLastName(user?.lastName   ?? "");
+    setPhone(user?.phone         ?? "");
+    setSchool(user?.school       ?? "");
   }, [user]);
 
-  // Load accessibility settings
   useEffect(() => {
-    setHighContrast(document.documentElement.classList.contains("high-contrast"));
-    setDyslexiaFont(document.documentElement.classList.contains("dyslexia-font"));
-    setReduceMotion(document.documentElement.classList.contains("reduce-motion"));
-    const storedSize = localStorage.getItem("app-font-size");
-    if (storedSize) { const s = parseInt(storedSize, 10); setFontSize([s]); document.documentElement.style.fontSize = `${s}px`; }
-    const storedLS = localStorage.getItem("classsense-letter-spacing");
-    if (storedLS) { const ls = parseFloat(storedLS); setLetterSpacing([ls]); applyLetterSpacing(ls); }
-    const storedCF = localStorage.getItem("classsense-color-filter") ?? "normal";
-    setColorFilter(storedCF); applyColorFilter(storedCF);
-    setReadingRuler(localStorage.getItem("classsense-reading-ruler") === "true");
+    const stored = localStorage.getItem("classsense-a11y-settings");
+    if (!stored) return;
+    try {
+      const s = JSON.parse(stored);
+      if (s.highContrast  !== undefined) setHighContrast(s.highContrast);
+      if (s.colorFilter   !== undefined) setColorFilter(s.colorFilter);
+      if (s.dyslexiaFont  !== undefined) setDyslexiaFont(s.dyslexiaFont);
+      if (s.fontSize      !== undefined) setFontSize([s.fontSize]);
+      if (s.letterSpacing !== undefined) setLetterSpacing([s.letterSpacing]);
+      if (s.readingRuler  !== undefined) setReadingRuler(s.readingRuler);
+      if (s.reduceMotion  !== undefined) setReduceMotion(s.reduceMotion);
+    } catch {}
   }, []);
 
-  // ── Accessibility handlers ─────────────────────────────────────────────
-  const toggleClass = (cls: string, active: boolean) => document.documentElement.classList.toggle(cls, active);
-
-  const handleHighContrast = (val: boolean) => { setHighContrast(val); toggleClass("high-contrast", val); setActiveProfile(null); };
-  const handleDyslexiaFont = (val: boolean) => { setDyslexiaFont(val); toggleClass("dyslexia-font", val); setActiveProfile(null); };
-  const handleReduceMotion = (val: boolean) => { setReduceMotion(val); toggleClass("reduce-motion", val); setActiveProfile(null); };
-  const handleFontSize = (val: number[]) => { setFontSize(val); document.documentElement.style.fontSize = `${val[0]}px`; localStorage.setItem("app-font-size", val[0].toString()); setActiveProfile(null); };
-  const handleLetterSpacing = (val: number[]) => { setLetterSpacing(val); applyLetterSpacing(val[0]); setActiveProfile(null); };
-  const handleColorFilter = (id: string) => { setColorFilter(id); applyColorFilter(id); setActiveProfile(null); };
-  const handleReadingRuler = (val: boolean) => { setReadingRuler(val); applyReadingRuler(val); setActiveProfile(null); };
-
-  const resetToDefaults = () => {
-    setHighContrast(false); toggleClass("high-contrast", false);
-    setDyslexiaFont(false); toggleClass("dyslexia-font", false);
-    setReduceMotion(false); toggleClass("reduce-motion", false);
-    setFontSize([16]); document.documentElement.style.fontSize = "16px"; localStorage.setItem("app-font-size", "16");
-    setLetterSpacing([0]); applyLetterSpacing(0);
-    setColorFilter("normal"); applyColorFilter("normal");
-    setReadingRuler(false); applyReadingRuler(false);
-    setActiveProfile(null);
+  const applyAndSave = (patch: Record<string, unknown>) => {
+    const stored = (() => { try { return JSON.parse(localStorage.getItem("classsense-a11y-settings") ?? "{}"); } catch { return {}; } })();
+    localStorage.setItem("classsense-a11y-settings", JSON.stringify({ ...stored, ...patch }));
+    window.dispatchEvent(new Event("classsense-settings-change"));
   };
 
-  const applyProfile = (profile: typeof PROFILES[0]) => {
-    if (activeProfile === profile.id) { resetToDefaults(); return; }
+  const handleDarkMode = (v: boolean) => {
+    setTheme(v ? "dark" : "light");
+    applyAndSave({ darkMode: v });
+  };
+
+  const handleHighContrast = (v: boolean) => {
+    setHighContrast(v);
+    document.documentElement.classList.toggle("high-contrast", v);
+    applyAndSave({ highContrast: v });
+  };
+
+  const handleColorFilter = (id: string) => {
+    setColorFilter(id);
+    localStorage.setItem("classsense-color-filter", id);
+    applyAndSave({ colorFilter: id });
+  };
+
+  const handleDyslexiaFont = (v: boolean) => {
+    setDyslexiaFont(v);
+    document.documentElement.classList.toggle("dyslexia-font", v);
+    applyAndSave({ dyslexiaFont: v });
+  };
+
+  const handleFontSize = (v: number[]) => {
+    setFontSize(v);
+    document.documentElement.style.fontSize = `${v[0]}px`;
+    localStorage.setItem("classsense-font-size", String(v[0]));
+    applyAndSave({ fontSize: v[0] });
+  };
+
+  const handleLetterSpacing = (v: number[]) => {
+    setLetterSpacing(v);
+    document.documentElement.style.letterSpacing = `${v[0]}em`;
+    localStorage.setItem("classsense-letter-spacing", String(v[0]));
+    applyAndSave({ letterSpacing: v[0] });
+  };
+
+  const handleReadingRuler = (v: boolean) => {
+    setReadingRuler(v);
+    localStorage.setItem("classsense-reading-ruler", String(v));
+    applyAndSave({ readingRuler: v });
+  };
+
+  const handleReduceMotion = (v: boolean) => {
+    setReduceMotion(v);
+    document.documentElement.classList.toggle("reduce-motion", v);
+    applyAndSave({ reduceMotion: v });
+  };
+
+  const applyProfile = (profile: AccessibilityProfile) => {
     const s = profile.settings;
-    setHighContrast(s.highContrast); toggleClass("high-contrast", s.highContrast);
-    setDyslexiaFont(s.dyslexiaFont); toggleClass("dyslexia-font", s.dyslexiaFont);
-    setReduceMotion(s.reduceMotion); toggleClass("reduce-motion", s.reduceMotion);
-    setFontSize([s.fontSize]); document.documentElement.style.fontSize = `${s.fontSize}px`; localStorage.setItem("app-font-size", s.fontSize.toString());
-    setLetterSpacing([s.letterSpacing]); applyLetterSpacing(s.letterSpacing);
-    setColorFilter(s.colorFilter); applyColorFilter(s.colorFilter);
-    setReadingRuler(s.readingRuler); applyReadingRuler(s.readingRuler);
-    setActiveProfile(profile.id);
+    if (s.darkMode       !== undefined) handleDarkMode(s.darkMode);
+    if (s.highContrast   !== undefined) handleHighContrast(s.highContrast);
+    if (s.colorFilter    !== undefined) handleColorFilter(s.colorFilter);
+    if (s.dyslexiaFont   !== undefined) handleDyslexiaFont(s.dyslexiaFont);
+    if (s.fontSize       !== undefined) handleFontSize(s.fontSize);
+    if (s.letterSpacing  !== undefined) handleLetterSpacing(s.letterSpacing);
+    if (s.readingRuler   !== undefined) handleReadingRuler(s.readingRuler);
+    if (s.reduceMotion   !== undefined) handleReduceMotion(s.reduceMotion);
   };
 
-  // ── Account handlers ───────────────────────────────────────────────────
   const handleSaveProfile = () => {
     if (!user) return;
-    updateProfile({ firstName: firstName.trim(), lastName: lastName.trim(), phone: phone.trim(), school: school.trim() });
+    const updated = { ...user, firstName, lastName, phone, school, name: `${firstName} ${lastName}` };
+    localStorage.setItem("classsense-user", JSON.stringify(updated));
     setSaveSuccess(true);
     setTimeout(() => setSaveSuccess(false), 2500);
   };
 
-  const handleDefaultTool = (id: DefaultTool) => {
-    setDefaultTool(id);
-    localStorage.setItem("classsense-pref-default-tool", id);
-  };
-
-  const handleDefaultLanding = (id: DefaultLanding) => {
+  const handleDefaultLanding = (id: string) => {
     setDefaultLanding(id);
     localStorage.setItem("classsense-pref-landing", id);
   };
 
-  const handleAutoOpenDashboard = (val: boolean) => {
-    setAutoOpenDashboard(val);
-    localStorage.setItem("classsense-pref-auto-dashboard", val.toString());
+  const handleDefaultTool = (id: string) => {
+    setDefaultTool(id);
+    localStorage.setItem("classsense-pref-default-tool", id);
   };
 
-  const handleCompactCards = (val: boolean) => {
-    setCompactCards(val);
-    localStorage.setItem("classsense-pref-compact", val.toString());
-    document.documentElement.classList.toggle("compact-cards", val);
+  const handleCaptionLang = (id: string) => {
+    setCaptionLang(id);
+    localStorage.setItem("classsense-pref-caption-lang", id);
   };
 
-  // Student handlers
-  const handleCaptionLang = (id: CaptionLang) => { setCaptionLang(id); localStorage.setItem("classsense-pref-caption-lang", id); };
-  const handleAutoStartListening = (val: boolean) => { setAutoStartListening(val); localStorage.setItem("classsense-pref-auto-listen", val.toString()); };
-  const handleSignalSounds = (val: boolean) => { setSignalSounds(val); localStorage.setItem("classsense-pref-signal-sounds", val.toString()); };
-  const handleFocusMode = (val: boolean) => { setFocusMode(val); localStorage.setItem("classsense-pref-focus-mode", val.toString()); };
+  const handleAutoStartListening = (v: boolean) => {
+    setAutoStartListening(v);
+    localStorage.setItem("classsense-pref-auto-listen", String(v));
+  };
 
-  // Teacher handlers
+  const handleSignalSounds = (v: boolean) => {
+    setSignalSounds(v);
+    localStorage.setItem("classsense-pref-signal-sounds", String(v));
+  };
+
+  const handleFocusMode = (v: boolean) => {
+    setFocusMode(v);
+    localStorage.setItem("classsense-pref-focus-mode", String(v));
+  };
+
   const handleSaveClassroomName = () => {
-    localStorage.setItem("classsense-pref-classroom-name", classroomName.trim());
+    localStorage.setItem("classsense-pref-classroom-name", classroomName);
     setClassroomNameSaved(true);
     setTimeout(() => setClassroomNameSaved(false), 2000);
   };
-  const handleMeterSensitivity = (id: MeterSensitivity) => { setMeterSensitivity(id); localStorage.setItem("classsense-pref-meter-sensitivity", id); };
-  const handleAutoClearSignals = (val: boolean) => { setAutoClearSignals(val); localStorage.setItem("classsense-pref-auto-clear", val.toString()); };
-  const handleTeacherSignalSounds = (val: boolean) => { setTeacherSignalSounds(val); localStorage.setItem("classsense-pref-teacher-sounds", val.toString()); };
+
+  const handleMeterSensitivity = (id: string) => {
+    setMeterSensitivity(id);
+    localStorage.setItem("classsense-pref-meter-sensitivity", id);
+  };
+
+  const handleAutoClearSignals = (v: boolean) => {
+    setAutoClearSignals(v);
+    localStorage.setItem("classsense-pref-auto-clear", String(v));
+  };
+
+  const handleTeacherSignalSounds = (v: boolean) => {
+    setTeacherSignalSounds(v);
+    localStorage.setItem("classsense-pref-teacher-sounds", String(v));
+  };
+
+  const handleAutoOpenDashboard = (v: boolean) => {
+    setAutoOpenDashboard(v);
+    localStorage.setItem("classsense-pref-auto-dashboard", String(v));
+  };
+
+  const handleCompactCards = (v: boolean) => {
+    setCompactCards(v);
+    localStorage.setItem("classsense-pref-compact-cards", String(v));
+  };
 
   const handleLogout = () => { logout(); navigate("/login"); };
 
-  const landingOptions = user?.role === "teacher" ? TEACHER_LANDINGS : STUDENT_LANDINGS;
-
-  // ── Render ─────────────────────────────────────────────────────────────
   return (
-    <div className="w-full py-8 px-4 sm:px-6 md:py-12">
-      <div className="max-w-3xl mx-auto space-y-6 animate-in fade-in">
+    <div className="w-full py-8 px-4 sm:px-6 animate-in fade-in">
+      <div className="max-w-3xl mx-auto space-y-6">
 
-        {/* Header */}
-        <div className="flex items-center gap-3 border-b pb-4">
-          <div className="p-2 bg-primary/10 rounded-lg">
-            <SettingsIcon className="h-6 w-6 text-primary" />
+        <div className="border-b pb-4">
+          <div className="flex items-center gap-3 mb-1">
+            <div className="p-2 bg-primary/10 rounded-lg">
+              <SettingsIcon className="h-5 w-5 text-primary" />
+            </div>
+            <h1 className="text-3xl font-bold">Settings</h1>
           </div>
-          <div>
-            <h1 className="text-3xl font-bold" data-testid="page-title">Settings</h1>
-            <p className="text-muted-foreground text-lg">Accessibility &amp; account preferences</p>
-          </div>
+          <p className="text-muted-foreground">Personalise your accessibility experience and account preferences.</p>
         </div>
 
-        {/* Tab switcher */}
-        <div className="flex gap-1 bg-muted/40 p-1 rounded-xl w-fit">
-          {([
-            { id: "accessibility" as TabId, label: "Accessibility", icon: <Eye className="h-4 w-4" /> },
-            { id: "account"       as TabId, label: "Account",       icon: <User className="h-4 w-4" /> },
-          ] as const).map(tab => (
+        <div className="flex gap-1 bg-muted/40 rounded-xl p-1">
+          {(["accessibility", "account"] as SettingsTab[]).map(t => (
             <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              key={t}
+              onClick={() => setActiveTab(t)}
               className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all",
-                activeTab === tab.id
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
+                "flex-1 py-2 rounded-lg text-sm font-semibold transition-all capitalize",
+                activeTab === t ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
               )}
             >
-              {tab.icon}{tab.label}
+              {t}
             </button>
           ))}
         </div>
 
-        {/* ══ ACCESSIBILITY TAB ══════════════════════════════════════════════ */}
         {activeTab === "accessibility" && (
-          <div className="space-y-8">
+          <div className="space-y-6">
 
-            {/* Quick Profiles */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary" />
-                <h2 className="font-semibold text-base">Quick Profiles</h2>
-                <Badge variant="secondary" className="text-xs">One-tap setup</Badge>
-              </div>
-              <p className="text-sm text-muted-foreground">Select a profile to instantly configure all settings for your accessibility needs.</p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {PROFILES.map(profile => (
+              <h2 className="font-semibold text-base">Quick Profiles</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {PROFILES.map(p => (
                   <button
-                    key={profile.id}
-                    onClick={() => applyProfile(profile)}
-                    className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all text-center cursor-pointer ${
-                      activeProfile === profile.id ? profile.activeColor : profile.color
-                    }`}
+                    key={p.id}
+                    onClick={() => applyProfile(p)}
+                    className="flex items-start gap-3 p-4 rounded-xl border bg-card/60 hover:bg-card hover:border-primary/40 text-left transition-all"
                   >
-                    <div className={activeProfile === profile.id ? "text-foreground" : "text-muted-foreground"}>{profile.icon}</div>
+                    <span className="text-2xl shrink-0">{p.icon}</span>
                     <div>
-                      <p className={`text-sm font-semibold leading-tight ${activeProfile === profile.id ? "text-foreground" : "text-muted-foreground"}`}>{profile.label}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5 leading-tight">{profile.description}</p>
+                      <p className="font-semibold text-sm">{p.label}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5 leading-snug">{p.desc}</p>
                     </div>
-                    {activeProfile === profile.id && (
-                      <Badge className="text-[10px] px-1.5 py-0 bg-foreground/10 text-foreground border-0">Active</Badge>
-                    )}
                   </button>
                 ))}
               </div>
             </div>
 
-            {/* Individual settings */}
-            <div className="space-y-4">
-              <h2 className="font-semibold text-base flex items-center gap-2">
-                <SettingsIcon className="h-4 w-4 text-muted-foreground" />Individual Settings
-              </h2>
+            <div className="space-y-3">
+              <h2 className="font-semibold text-base">Individual Settings</h2>
 
-              {/* Dark Mode */}
               <Card>
                 <CardContent className="p-6 flex items-center justify-between">
                   <div className="flex gap-4">
-                    <div className="mt-1">{theme === "dark" ? <Moon className="h-5 w-5 text-muted-foreground" /> : <Sun className="h-5 w-5 text-muted-foreground" />}</div>
+                    <div className="mt-1">
+                      {theme === "dark" ? <Moon className="h-5 w-5 text-muted-foreground" /> : <Sun className="h-5 w-5 text-muted-foreground" />}
+                    </div>
                     <div>
                       <h3 className="font-semibold text-lg">Dark Mode</h3>
-                      <p className="text-sm text-muted-foreground">Switch between light and dark themes</p>
+                      <p className="text-sm text-muted-foreground">Switch between light and dark theme</p>
                     </div>
                   </div>
-                  <Switch checked={theme === "dark"} onCheckedChange={c => setTheme(c ? "dark" : "light")} data-testid="switch-dark-mode" />
+                  <Switch
+                    checked={theme === "dark"}
+                    onCheckedChange={handleDarkMode}
+                    data-testid="switch-dark-mode"
+                  />
                 </CardContent>
               </Card>
 
-              {/* High Contrast */}
               <Card>
                 <CardContent className="p-6 flex items-center justify-between">
                   <div className="flex gap-4">
-                    <div className="mt-1"><Eye className="h-5 w-5 text-muted-foreground" /></div>
+                    <div className="mt-1"><Palette className="h-5 w-5 text-muted-foreground" /></div>
                     <div>
                       <h3 className="font-semibold text-lg">High Contrast</h3>
-                      <p className="text-sm text-muted-foreground">Increase global contrast and saturation</p>
+                      <p className="text-sm text-muted-foreground">Increase text and element contrast for readability</p>
                     </div>
                   </div>
-                  <Switch checked={highContrast} onCheckedChange={handleHighContrast} data-testid="switch-global-contrast" />
+                  <Switch checked={highContrast} onCheckedChange={handleHighContrast} data-testid="switch-high-contrast" />
                 </CardContent>
               </Card>
 
-              {/* Color Filter */}
               <Card>
-                <CardContent className="p-6">
-                  <div className="flex gap-4 mb-4">
+                <CardContent className="p-6 space-y-4">
+                  <div className="flex gap-4">
                     <div className="mt-1"><Palette className="h-5 w-5 text-muted-foreground" /></div>
                     <div>
                       <h3 className="font-semibold text-lg">Color Filter</h3>
-                      <p className="text-sm text-muted-foreground">Adjust screen tone to reduce eye strain</p>
+                      <p className="text-sm text-muted-foreground">Apply a colour overlay to ease eye strain</p>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {COLOR_FILTERS.map(f => (
                       <button
                         key={f.id}
                         onClick={() => handleColorFilter(f.id)}
                         className={cn(
-                          "flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all text-xs font-medium",
-                          colorFilter === f.id ? "border-primary text-foreground" : "border-border/50 text-muted-foreground hover:border-border"
+                          "flex items-center gap-2 px-3 py-1.5 rounded-lg border text-sm font-medium transition-all",
+                          colorFilter === f.id ? "ring-2 ring-primary ring-offset-1" : "hover:border-primary/40"
                         )}
                       >
-                        <div className={cn("w-8 h-5 rounded-md", f.preview)} />
+                        <div className={cn("h-4 w-4 rounded-full border", f.cls)} />
                         {f.label}
+                        {colorFilter === f.id && <CheckCircle2 className="h-3.5 w-3.5 text-primary" />}
                       </button>
                     ))}
                   </div>
                 </CardContent>
               </Card>
 
-              {/* Dyslexia Font */}
               <Card>
                 <CardContent className="p-6 flex items-center justify-between">
                   <div className="flex gap-4">
                     <div className="mt-1"><Type className="h-5 w-5 text-muted-foreground" /></div>
                     <div>
                       <h3 className="font-semibold text-lg">Dyslexia-Friendly Font</h3>
-                      <p className="text-sm text-muted-foreground">Applies an open, readable font with adjusted spacing</p>
+                      <p className="text-sm text-muted-foreground">Use OpenDyslexic font for improved readability</p>
                     </div>
                   </div>
                   <Switch checked={dyslexiaFont} onCheckedChange={handleDyslexiaFont} data-testid="switch-dyslexia-font" />
                 </CardContent>
               </Card>
 
-              {/* Font Size */}
               <Card>
                 <CardContent className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
                   <div className="flex gap-4">
@@ -457,7 +456,6 @@ export default function Settings() {
                 </CardContent>
               </Card>
 
-              {/* Letter Spacing */}
               <Card>
                 <CardContent className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
                   <div className="flex gap-4">
@@ -478,7 +476,6 @@ export default function Settings() {
                 </CardContent>
               </Card>
 
-              {/* Reading Ruler */}
               <Card>
                 <CardContent className="p-6 flex items-center justify-between">
                   <div className="flex gap-4">
@@ -492,7 +489,6 @@ export default function Settings() {
                 </CardContent>
               </Card>
 
-              {/* Reduce Motion */}
               <Card>
                 <CardContent className="p-6 flex items-center justify-between">
                   <div className="flex gap-4">
@@ -509,11 +505,9 @@ export default function Settings() {
           </div>
         )}
 
-        {/* ══ ACCOUNT TAB ════════════════════════════════════════════════════ */}
         {activeTab === "account" && (
           <div className="space-y-8">
 
-            {/* ── Profile info ─────────────────────────────────────────── */}
             <div className="space-y-4">
               <h2 className="font-semibold text-base flex items-center gap-2">
                 <User className="h-4 w-4 text-muted-foreground" />Profile Information
@@ -532,7 +526,6 @@ export default function Settings() {
               ) : (
                 <Card>
                   <CardContent className="p-6 space-y-4">
-                    {/* Avatar + role badge */}
                     <div className="flex items-center gap-3 pb-4 border-b border-border/50">
                       <div className={cn(
                         "h-12 w-12 rounded-full flex items-center justify-center text-lg font-bold",
@@ -554,7 +547,6 @@ export default function Settings() {
                       </div>
                     </div>
 
-                    {/* Editable fields */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
                         <Label htmlFor="firstName" className="text-xs text-muted-foreground uppercase tracking-wide">First Name</Label>
@@ -598,7 +590,6 @@ export default function Settings() {
               )}
             </div>
 
-            {/* ── Default landing page ──────────────────────────────────── */}
             <div className="space-y-3">
               <div>
                 <h2 className="font-semibold text-base flex items-center gap-2">
@@ -625,7 +616,6 @@ export default function Settings() {
               </div>
             </div>
 
-            {/* ── STUDENT-SPECIFIC PREFERENCES ─────────────────────────── */}
             {(!user || user.role === "student") && (
               <div className="space-y-4">
                 <div className="flex items-center gap-2 pb-1 border-b border-border/40">
@@ -634,7 +624,6 @@ export default function Settings() {
                   <Badge className="text-[10px] px-1.5 py-0 h-4 bg-blue-500/10 text-blue-400 border-0">Student only</Badge>
                 </div>
 
-                {/* Default accessibility tool */}
                 <div className="space-y-3">
                   <div>
                     <p className="font-medium text-sm">Default Accessibility Tool</p>
@@ -665,7 +654,6 @@ export default function Settings() {
                   </div>
                 </div>
 
-                {/* Caption language */}
                 <Card>
                   <CardContent className="p-5 space-y-3">
                     <div>
@@ -692,7 +680,6 @@ export default function Settings() {
                   </CardContent>
                 </Card>
 
-                {/* Hearing toggles */}
                 <Card>
                   <CardContent className="p-5 divide-y divide-border/40">
                     <div className="flex items-center justify-between py-3 first:pt-0">
@@ -721,7 +708,6 @@ export default function Settings() {
               </div>
             )}
 
-            {/* ── TEACHER-SPECIFIC PREFERENCES ─────────────────────────── */}
             {user?.role === "teacher" && (
               <div className="space-y-4">
                 <div className="flex items-center gap-2 pb-1 border-b border-border/40">
@@ -730,7 +716,6 @@ export default function Settings() {
                   <Badge className="text-[10px] px-1.5 py-0 h-4 bg-indigo-500/10 text-indigo-400 border-0">Teacher only</Badge>
                 </div>
 
-                {/* Classroom display name */}
                 <Card>
                   <CardContent className="p-5 space-y-3">
                     <div>
@@ -756,7 +741,6 @@ export default function Settings() {
                   </CardContent>
                 </Card>
 
-                {/* Confusion meter sensitivity */}
                 <Card>
                   <CardContent className="p-5 space-y-3">
                     <div>
@@ -784,7 +768,6 @@ export default function Settings() {
                   </CardContent>
                 </Card>
 
-                {/* Teacher toggles */}
                 <Card>
                   <CardContent className="p-5 divide-y divide-border/40">
                     <div className="flex items-center justify-between py-3 first:pt-0">
@@ -806,7 +789,6 @@ export default function Settings() {
               </div>
             )}
 
-            {/* ── General app behavior ──────────────────────────────────── */}
             <div className="space-y-4">
               <h2 className="font-semibold text-base flex items-center gap-2">
                 <SettingsIcon className="h-4 w-4 text-muted-foreground" />App Behavior
@@ -831,7 +813,6 @@ export default function Settings() {
               </Card>
             </div>
 
-            {/* ── Sign out ──────────────────────────────────────────────── */}
             {user && (
               <div className="pt-2 border-t border-border/50">
                 <Button variant="outline" className="gap-2 text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30" onClick={handleLogout}>

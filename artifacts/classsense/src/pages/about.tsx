@@ -73,7 +73,6 @@ export default function About() {
     <div className="w-full py-12 px-4 sm:px-6 md:py-20 animate-in fade-in">
       <div className="max-w-4xl mx-auto space-y-16">
 
-        {/* Mission */}
         <section className="text-center space-y-6">
           <div className="inline-flex items-center justify-center p-3 bg-primary/10 rounded-2xl mb-2">
             <Info className="h-8 w-8 text-primary" />
@@ -88,7 +87,6 @@ export default function About() {
           </p>
         </section>
 
-        {/* Pillars */}
         <section className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="bg-card border rounded-2xl p-6 text-center space-y-4">
             <div className="mx-auto w-12 h-12 bg-blue-500/10 rounded-full flex items-center justify-center">
@@ -119,7 +117,6 @@ export default function About() {
           </div>
         </section>
 
-        {/* Features */}
         <section className="space-y-8">
           <h2 className="text-2xl font-bold text-center">Features</h2>
           <div className="space-y-6">
@@ -152,7 +149,6 @@ export default function About() {
           </div>
         </section>
 
-        {/* Tech Stack */}
         <section className="bg-muted/30 border rounded-2xl p-8 md:p-12 text-center space-y-6">
           <div>
             <h2 className="text-2xl font-bold mb-1">Built With</h2>
@@ -172,7 +168,6 @@ export default function About() {
           </div>
         </section>
 
-        {/* CTA */}
         <section className="text-center pb-12 space-y-6">
           <Link href="/hearing">
             <Button size="lg" className="text-lg px-8 py-6 h-auto" data-testid="button-start">
